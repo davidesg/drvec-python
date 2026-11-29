@@ -4,8 +4,9 @@ parameters fitted on 1..E and cuts the data at each origin.
 
 C: `forecast_core` (drvec.c:5935), `forecast_vec` (6456), `rolling_eval`
 (5990) and the back-transform `bt_level`/`bt_jac` (1517-1541), loop for loop;
-`forecast_at_origin` and BUG-68's `rolling_eval` are drvec C 0.14's (atsw-gui
-e964abd), docs/PORT.md §14.
+`forecast_at_origin`, BUG-68's `rolling_eval` and `write_fuf_report` (fuf's
+FORECAST REPORT, the table per series after -f's own) are drvec C 0.14's
+(atsw-gui e964abd), docs/PORT.md §14 and §15.
 
 The recursion runs on Ybar = [nabla Y2 ; W] with the fitted stationary VARMA,
 the shocks after the origin at zero; the levels are rebuilt from the origin's
@@ -111,7 +112,8 @@ def forecast_arrays(res, fv, H, conf=0.95):
     -> dict with dates [(period, sub)] (H), and (H, M) lists in each series'
     own units: level, low, high, se (the delta-method s.e. the file prints),
     plus model_level and model_se (the level and its theoretical s.e. in the
-    model's units, before the deterministic path and the back-transform), z."""
+    model's units, before the deterministic path and the back-transform), z;
+    and, for fuf's report, _G (the level maps G_0..G_{H-1}) and _Sig."""
     from .report import compute_psi_weights, level_error_map
     spec, data = res.spec, res.data
     M, r, p, q = spec.M, spec.r, spec.p, spec.q
@@ -132,12 +134,14 @@ def forecast_arrays(res, fv, H, conf=0.95):
     Var = [[0.0] * M for _ in range(M)]
     Csum = [[0.0] * M for _ in range(M)]
     SE = [[0.0] * M for _ in range(H)]
+    Gs = []
     for h in range(1, H + 1):
         m = h - 1
         for i in range(M):
             for j in range(M):
                 Csum[i][j] += Psi[m][i][j]
         G = level_error_map(Csum, Psi[m], fv.B2, M, r)
+        Gs.append(G)                 # G_m kept, for fuf's report
         for i in range(M):
             for j in range(M):
                 acc = 0.0
@@ -149,7 +153,7 @@ def forecast_arrays(res, fv, H, conf=0.95):
             SE[h - 1][i] = math.sqrt(Var[i][i]) if Var[i][i] > 0.0 else 0.0
     out = {"dates": [], "level": [], "low": [], "high": [], "se": [],
            "model_level": [list(row) for row in lev[:H]], "model_se": SE, "z": z,
-           "conf": conf}
+           "conf": conf, "_G": Gs, "_Sig": Sig}
     for h in range(1, H + 1):
         out["dates"].append(tuple(_date(data.start, data.freq, raw_origin + h)))
         rl, rlo, rhi, rse = [], [], [], []
@@ -220,6 +224,7 @@ def forecast_vec(res, fv, H, base, conf=0.95):
         o += "\n"
     o += ("\n  ! the Y1 s.e. inherits the CUMULATED error of the nabla Y2 block,\n"
           "    because the two are tied by the cointegrating relation\n")
+    o += fuf_report(res, fv, H, fc)
 
     f = ["DRVEC %s (python) -- forecasts from a VEC(%d) model" % (__version__, r),
          "input=%s.inp p=%d q=%d r=%d case=%d freq=%d horizon=%d bands=%.0f%%"
@@ -241,6 +246,131 @@ def forecast_vec(res, fv, H, base, conf=0.95):
                 fc["se"][h - 1][i]))
         f.append("")
     return o, "\n".join(f) + "\n"
+
+
+def _fuf_sd(Gs, Sig, M, i, h, k):
+    """fuf_var_k (drvec.c): the s.d. of the error of y*(n+h) - y*(n+h-k) for
+    series i, whose weights are G_m - G_{m-k} (G_{<0} = 0): the SAME G_m as
+    the band of the level, and no second route to them."""
+    var = 0.0
+    for m in range(h):
+        g = Gs[m][i]
+        if k > 0 and m - k >= 0:
+            g0 = Gs[m - k][i]
+            w = [g[a] - g0[a] for a in range(M)]
+        else:
+            w = [g[a] - 0.0 for a in range(M)]
+        for a in range(M):
+            for b in range(M):
+                var += w[a] * Sig[a][b] * w[b]
+    return math.sqrt(var) if var > 0.0 else 0.0
+
+
+_FUF_RULE = " +" + "-" * 76 + "+\n"
+_FUF_HEAD = (_FUF_RULE
+             + " |       |       LEVEL        |              VARIATION              |         |\n"
+             + " | DATE  +--------------------+-------------------------------------+   ERR   |\n"
+             + " |       |   VALUE   |  STD   | TRIMEST |  STD   |  ANUAL  |  STD   |         |\n"
+             + " |       |           |        |  /MONT  |        |         |        |         |\n"
+             + _FUF_RULE)
+
+
+def fuf_report(res, fv, H, fc):
+    """write_fuf_report (drvec.c, drvec C 0.14): fuf's FORECAST REPORT, the
+    table fue/fuf, drtran and drvarma write, series by series, after -f's own
+    table: the last H + 1 observations with their period and annual variation
+    and their one-step error (ERR), then the H forecasts with the s.d. of the
+    level and of the two variations. `fc` is forecast_arrays' dict for the
+    same fv and H: one computation, as the C hands its lev, SE, Gs and Sig.
+
+    THE SCALE. The variations are taken on the transformed level, y* =
+    refactor * BoxCox(z) = w + det, and multiplied by 100/refactor under a log
+    (a percentage) or 1/refactor otherwise; the LEVEL column is z, the series'
+    own units. ERR is the one-step level error G_0 a_t: the residual itself
+    for the Y2 block, for Y1 the residual of W minus B2' that of nabla Y2. An
+    observation after the rows the residuals cover has no ERR: with -O g the
+    residuals are those of the data cut at the origin, so they reach it."""
+    spec, data = res.spec, res.data
+    M, r = spec.M, spec.r
+    s = M - r
+    n = fv.rd.n
+    f = data.freq
+    raw_origin = n + 1
+    raw = data.raw
+    a = fv.a
+    B2 = fv.B2
+    lev, SE, Gs, Sig = fc["model_level"], fc["model_se"], fc["_G"], fc["_Sig"]
+    det = _det_at(data, H)
+    y0, s0 = data.start
+
+    def date(t):
+        per, sub = _date((y0, s0), f, t)
+        return ("  %2d/%4d" % (sub, per)) if f > 1 else ("     %4d" % per)
+
+    o = ""
+    for i in range(M):
+        lam, rf = float(data.lambdas[i]), float(data.refactors[i])
+        vs = (100.0 if abs(lam) < 1.0e-8 else 1.0) / rf
+
+        def ystar(t, w, i=i):
+            return w + det(i, t)
+
+        def obs(t, i=i):
+            return float(raw[t - 1, i])
+
+        per, sub = _date((y0, s0), f, raw_origin)
+        o += "\nFORECAST REPORT: \n"
+        o += "VARIABLE NAME: %s\n" % data.names[i]
+        o += ("FORECAST ORIGIN : %2d/%4d\n" % (sub, per)) if f > 1 else (
+            "FORECAST ORIGIN : %4d\n" % per)
+        o += "LEAD TIME FOR FORECASTING: %d\n\n" % H
+        o += _FUF_HEAD
+        # the last H + 1 observations
+        for t in range(raw_origin - H, raw_origin + 1):
+            tw = t - 1                              # its row of nabla Y
+            if t < 1:
+                continue
+            o += date(t)
+            o += " %11.4f %8s" % (bt_level(lam, rf, obs(t), det(i, t)), "-")
+            if t - 1 >= 1:
+                o += " %9.4f %8s" % (vs * (ystar(t, obs(t)) - ystar(t - 1, obs(t - 1))), "-")
+            else:
+                o += " %9s %8s" % ("-", "-")
+            if f > 1 and t - f >= 1:
+                o += " %9.4f %8s" % (vs * (ystar(t, obs(t)) - ystar(t - f, obs(t - f))), "-")
+            else:
+                o += " %9s %8s" % ("-", "-")
+            if 1 <= tw <= n:
+                e = a[tw - 1][i]
+                if i >= s:
+                    for k in range(s):
+                        e -= B2[k][i - s] * a[tw - 1][k]
+                o += " %9.4f\n" % (vs * e)
+            else:
+                o += " %9s\n" % "-"
+        # the H forecasts: y*(n+h) - y*(n+h-k), observed when h <= k
+        for h in range(1, H + 1):
+            tr = raw_origin + h
+            yh = ystar(tr, lev[h - 1][i])
+            y1 = (ystar(tr - 1, lev[h - 2][i]) if h > 1
+                  else ystar(raw_origin, obs(raw_origin)))
+            yf = 0.0
+            if f > 1:
+                if h > f:
+                    yf = ystar(tr - f, lev[h - f - 1][i])
+                else:
+                    yf = ystar(tr - f, obs(tr - f)) if tr - f >= 1 else yh
+            o += date(tr)
+            o += " %11.4f %8.4f" % (bt_level(lam, rf, lev[h - 1][i], det(i, tr)),
+                                    vs * SE[h - 1][i])
+            o += " %9.4f %8.4f" % (vs * (yh - y1), vs * _fuf_sd(Gs, Sig, M, i, h, 1))
+            if f > 1:
+                o += " %9.4f %8.4f" % (vs * (yh - yf), vs * _fuf_sd(Gs, Sig, M, i, h, f))
+            else:
+                o += " %9s %8s" % ("-", "-")
+            o += " %9s\n" % "-"
+        o += _FUF_RULE
+    return o
 
 
 class CutFit:

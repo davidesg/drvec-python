@@ -230,14 +230,42 @@ They are the command lines of the C's battery (tests/run_tests.sh, on
 datasets/mauricio/mink_muskrat.inp) on the .pre route: the same data, and the
 same evaluation (RMSE of ew45, muskrat h = 1..4: 0.354139, 0.525615, 0.707520,
 0.862541; mink: 0.344890, 0.555570, 0.581797, 0.510182, on both routes).
-The five .out are the C's files whole, so they carry what the port does not
-write yet: fuf's FORECAST REPORT, one table per series after -f's own (0.14,
-atsw-gui 90470f3). The tests drop those blocks (oracle.without_fuf_report)
-and compare the rest byte for byte after golden.sh's filter.
+The five .out are the C's files whole, so they carry fuf's FORECAST REPORT,
+one table per series after -f's own (0.14, atsw-gui 90470f3). Until
+2026-11-30 the port did not write it and the tests dropped those blocks
+(oracle.without_fuf_report); since then they compare the files whole, byte
+for byte after golden.sh's filter (below).
 
 BUG-68 moves no file stored before it. ewin, e1fc and e1sfc, the three
 -estwin cases, are q = 0: the recursion uses no residual and Ybar's rows do
 not depend on where the sample is cut. Run again with the e964abd binary,
 their .recursive and .forecast are byte-identical to the stored ones but for
 the banner, and their .out too after golden.sh's filter and without the
-FORECAST REPORT blocks. Nothing was regenerated.
+FORECAST REPORT blocks. Nothing was regenerated (their .out gained the
+FORECAST REPORT the day after: below).
+
+fuf's FORECAST REPORT (2026-11-30): the same binary, atsw-gui e964abd, drvec
+C 0.14, sha256 3238de95... above (engines/drvec/bin/drvec of a checkout
+detached at that commit, built in place). Since 0.14 (atsw-gui 90470f3,
+write_fuf_report) every -f run ends its Forecast section with fuf's table,
+one per series, and the port writes it now, so the .out of the ten -f cases
+stored before 0.14 were cut again, each with its command line above and
+`-name <label>`, in a directory holding every fixture:
+  fc201, fc211, fcpre, ewin, e1fc          (milestone 3)
+  dfc, dfcmon, e1sfc, dcpfc, b40           (milestone 5)
+Each new .out is the stored one plus those blocks and nothing else: without
+them (the blocks from "FORECAST REPORT: " to the third border line of the
+table, with the blank line before) it is byte-identical to the stored file
+after golden.sh's filter. Lines gained: fc201 60, fc211 52, fcpre 48, ewin
+44, e1fc 90, dfc 60, dfcmon 76, e1sfc 90, dcpfc 48, b40 60 (2H + 14 per
+series). The ten were replaced by the new files with their stored banner
+line ("Program : DRVEC 0.12" or "0.13"), so their banners did not move, as
+in the regenerations above: they name the C that first cut them, and carry a
+table that C did not write. No .forecast, .recursive or other file changed:
+run again, the ten .forecast and the three .recursive (ewin, e1fc, e1sfc) are
+byte-identical to the stored ones but for their first line. ew45, ew45o46,
+ew45o51, ew45end and ew40 were already this binary's files whole (run again:
+byte-identical after the filter) and were not touched.
+The bundled C (csrc/, 800a540, 0.13) writes no such table: tests/
+test_bundled.py compares its three -f cases (e1fc, dfcmon, fcpre) with these
+files without the blocks (oracle.without_fuf_report).
