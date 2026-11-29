@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+Two changes of drvec C 0.14 (atsw-gui `e964abd`, unpublished), ported
+together; the port's files equal the C's on them (`tests/test_origin.py`,
+five new oracle cases cut with that C: `tests/data/oracle/SOURCE`).
+
+- **`-O g`: the origin of the forecast report** (`fit(origin=g)`,
+  `FitResult.forecasts(origin=g)`, `drvec-py ... -O g`). The report of `-f H`
+  (the `.out`'s Forecast section and `<base>.forecast`) always left from the
+  end of the estimation sample. `-O g` puts its origin at observation `g` of
+  the input, and `-O -1` at the current end of the data, with the parameters
+  and sigma2 of the estimation and the residuals computed on the data cut at
+  the origin: the same option, with the same meaning, as in drtran and
+  drvarma. With `-estwin E -O -1` it is tracking: new observations, the same
+  model, the forecast from the last datum. Without `-O` nothing changes. The
+  C's refusals and words: `-O` without `-f H` (exit 2), a value that is not an
+  observation number or -1 (exit 1), and an origin outside 11..n, which the
+  `.out` says and which writes no `<base>.forecast`.
+- **BUG-68, inherited from the C and fixed with it: the rolling evaluation saw
+  the data after each origin** (`bugs/drvec-c-eval-future`). `-estwin E -f H`
+  took its residuals from ONE pass of the exact likelihood over the whole
+  sample, with the window's parameters. The exact residual at the origin
+  depends on the later data, those about to be scored too, so the published
+  errors were too small: on mink-muskrat, `2 1 1 -case 2 -f 4 -estwin 45`,
+  an RMSE 5 to 17 % below the cut sample's for the non-stationary series.
+  Now Ybar and the residuals are rebuilt at each origin on the data cut
+  there, with the parameters held (one likelihood per origin), as in drtran
+  and drvarma. **`<base>.recursive` and the evaluation's summary change when
+  the model has a moving average** (at q = 0 the recursion reads no residual:
+  the stored oracle cases, all q = 0, do not move); the fit, `-f` and the rest
+  do not change.
+- Not in the port yet: fuf's FORECAST REPORT, the table per series that drvec
+  C 0.14 writes in the `.out` after `-f`'s own; and `csrc/`, the bundled C,
+  stays at 0.13 (`800a540`), which runs the bootstraps only.
+
 ## 0.1.2 — 2026-11-15
 
 - **Files that do not share one rescaling factor are warned of, as in the C.**

@@ -1,8 +1,11 @@
-"""-f H: forecasts in levels, with their theoretical bands; -estwin E: the
-rolling-origin evaluation that holds the parameters fitted on 1..E.
+"""-f H: forecasts in levels, with their theoretical bands; -O g: the origin
+of that report; -estwin E: the rolling-origin evaluation that holds the
+parameters fitted on 1..E and cuts the data at each origin.
 
 C: `forecast_core` (drvec.c:5935), `forecast_vec` (6456), `rolling_eval`
-(5990) and the back-transform `bt_level`/`bt_jac` (1517-1541), loop for loop.
+(5990) and the back-transform `bt_level`/`bt_jac` (1517-1541), loop for loop;
+`forecast_at_origin` and BUG-68's `rolling_eval` are drvec C 0.14's (atsw-gui
+e964abd), docs/PORT.md §14.
 
 The recursion runs on Ybar = [nabla Y2 ; W] with the fitted stationary VARMA,
 the shocks after the origin at zero; the levels are rebuilt from the origin's
@@ -240,33 +243,91 @@ def forecast_vec(res, fv, H, base, conf=0.95):
     return o, "\n".join(f) + "\n"
 
 
+class CutFit:
+    """The fitted model on the data CUT AT ROW o of nabla Y: the cast and elf's
+    residuals on rows 1..o with the parameters held (the C's `nobs = o;
+    vec_shootx(...); elf(..., atf = TRUE)`). It carries what forecast_core,
+    forecast_arrays and forecast_vec read of report._Fit: rd, mu, phi, theta,
+    qq, w, a and B2. `ifault` > 0 when the cast or elf refuse the point."""
+
+    def __init__(self, res, o):
+        from .cast import shootx, unpack
+        from .loglik import elf
+        spec = res.spec
+        self.rd = rd = res.data.at(spec.r, upto=o)
+        self.mu, self.phi, self.theta, self.qq, self.w, ifc = shootx(spec, rd, res.x)
+        self.B2 = unpack(spec, res.x)[5]
+        self.a = None
+        self.ifault = 6 if ifc else 0
+        if not ifc:
+            _f1, _f2, a, ifa = elf(spec, rd, res.x, atf=True)
+            self.ifault = ifa
+            if ifa <= 0:
+                self.a = [[float(a[t, i]) for i in range(1, spec.M + 1)]
+                          for t in range(1, rd.n + 1)]
+
+
+def origin_row(data, origin):
+    """-O g -> the row of nabla Y the report leaves from (report_fit,
+    drvec.c): observation g of the input is row g - 1, one being consumed by
+    the difference; -1 is the end of the data."""
+    return data.nobs_raw - 1 if origin < 0 else origin - 1
+
+
+def forecast_at_origin(res, origin):
+    """THE ORIGIN OF THE FORECAST REPORT, -O g (forecast_at_origin, drvec.c).
+    The estimation sample and the origin of the report are two independent
+    choices, as in drtran and drvarma: the parameters and sigma2 are the
+    ESTIMATION's (forecast_arrays reads res.sigma2); the residuals up to the
+    origin come from elf on the data CUT AT THE ORIGIN, with the parameters
+    held: nothing later than the origin enters. With -estwin E, -O -1 is
+    tracking: new observations, the same parameters, the forecast from the
+    last datum. -> the CutFit forecast_vec/forecast_arrays take in the place
+    of the fit's own structures, or None when there is no forecast from that
+    origin (outside 11..nobs_raw, or the point refused there)."""
+    o = origin_row(res.data, origin)
+    if o < 10 or o > res.data.nobs_raw - 1:
+        return None
+    fv = CutFit(res, o)
+    return None if fv.ifault > 0 else fv
+
+
+def origin_refused(res, origin):
+    """The .out's line when -O g gives no forecast."""
+    return ("\n(-O %d: no forecast from that origin; it must be inside 11..%d)\n"
+            % (origin, res.data.nobs_raw))
+
+
 def rolling_eval(res, E, H):
-    """drvec.c:5990. The parameters of the fit on 1..E held fixed, the origin
-    rolled over E..n-H on the WHOLE sample (Ybar rebuilt and filtered once with
-    those parameters). -> (the .out's section, <base>.recursive's text), or None
-    when E + H passes the end."""
+    """rolling_eval (drvec.c). The parameters of the fit on 1..E held fixed,
+    the origin rolled over E..n-H. THE RESIDUALS are obtained AT EACH ORIGIN,
+    from the data CUT AT THAT ORIGIN: Ybar is rebuilt over 1..o and elf called
+    with atf = TRUE (one elf per origin, the parameters held).
+
+    It used to be ONE pass over the whole sample, on the belief that no
+    information was brought forward. It is: elf's residual at t is the
+    expectation of the shock given ALL the data it is handed, so the residual
+    at the origin had already seen the observations the forecast was about to
+    be scored against (atsw-gui BUG-68, inherited from the C and fixed with
+    it; bugs/drvec-c-eval-future).
+
+    -> (the .out's section, <base>.recursive's text), or None when E + H
+    passes the end or the first origin cannot be cast."""
     from . import __version__
-    from .cast import shootx, unpack
-    from .loglik import elf
     spec, data = res.spec, res.data
     M, r, p, q = spec.M, spec.r, spec.p, spec.q
     s = M - r
     nfull = data.nobs_raw - 1
     if E + H > nfull:
         return None
+    # the first origin, here: it is also the check that the cast and elf work
+    # at all with these parameters
+    fv = CutFit(res, E)
+    if fv.ifault > 0:
+        return None
+    # the actuals, which the C reads off the whole sample's datamat/Y2_levels
     rd = data.at(r, full=True)
-    mu, phi, theta, _qq, w, ifc = shootx(spec, rd, res.x)
-    if ifc:
-        return None
-    _f1, _f2, a, ifa = elf(spec, rd, res.x, atf=True)
-    if ifa > 0:
-        return None
-    a = [[float(a[t, i]) for i in range(1, M + 1)] for t in range(1, rd.n + 1)]
-    B2 = unpack(spec, res.x)[5]
-    phi = [phi[k].tolist() for k in range(p)]
-    theta = [theta[k].tolist() for k in range(q)]
-    mu = [float(v) for v in mu]
-    w = w.tolist()
+    B2 = fv.B2
     lam = [float(v) for v in data.lambdas]
     ref = [float(v) for v in data.refactors]
     names = data.names
@@ -282,7 +343,16 @@ def rolling_eval(res, E, H):
     nor = 0
     o = E
     while o + H <= nfull:
-        _Yb, lev = forecast_core(M, r, p, q, phi, theta, mu, w, a, rd.y2, B2, o, H)
+        if o > E:
+            # BUG-68: Ybar and the residuals rebuilt on 1..o, and nothing later
+            fv = CutFit(res, o)
+            if fv.ifault > 0:
+                o += 1
+                continue                     # this origin cannot be scored
+        _Yb, lev = forecast_core(M, r, p, q, [fv.phi[k].tolist() for k in range(p)],
+                                 [fv.theta[k].tolist() for k in range(q)],
+                                 [float(v) for v in fv.mu], fv.w.tolist(), fv.a,
+                                 fv.rd.y2, B2, o, H)
         nor += 1
         for h in range(1, H + 1):
             for i in range(M):

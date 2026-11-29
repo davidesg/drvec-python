@@ -5,8 +5,8 @@
 C: `parse_cli` (drvec.c:10318), `validate_cli` (10214) and `main` (10878). The
 syntax, the option table, the checks on p, q and r, the refusals and the
 products are the C's: <base>.out always, <base>.boot with -lrtest -bootstrap,
-<base>.irfboot with -irfboot, <base>.forecast with -f and <base>.recursive (or
--C FILE) with -estwin; <base> is -name's, or the files' stems joined by `_`.
+<base>.irfboot with -irfboot, <base>.forecast with -f (from the origin -O
+names) and <base>.recursive (or -C FILE) with -estwin; <base> is -name's, or the files' stems joined by `_`.
 
 What the port does not have is refused with exit 2 and says so: the .inp
 route, and the options of docs/PORT.md §10 that are not ported. The terminal
@@ -51,6 +51,7 @@ OPT_TABLE = [
     ("-mafree", "none", None, True),
     ("-f", "int", "H", True),
     ("-estwin", "int", "E", True),
+    ("-O", "origin", "g", True),
     ("-C", "str", "FILE", True),
     ("-matri", "none", None, True),
     ("-rankadm", "tol_opt", "[tol]", False),
@@ -168,6 +169,12 @@ Modes and products:
   -f H           forecast H steps in LEVELS, with bands (<base>.forecast)
   -estwin E      estimate on observations 1..E and roll the origin (needs
                  -f H; per-origin errors to <base>.recursive, or -C FILE)
+  -O g           the ORIGIN of the forecast report: observation g of the
+                 input, or -1 for the current end of the data.  Independent
+                 of -estwin: the parameters and sigma2 stay the estimation's.
+                 With -estwin E -O -1: new observations, same parameters,
+                 forecast from the last datum (tracking).  Needs -f H.
+                 Default: the end of the estimation sample
   -fdhess        standard errors from the finite-difference Hessian at
                  the optimum: use it before quoting a standard error
   -multistart n  n - 1 jittered starts added to the search (the C's generator)
@@ -218,9 +225,15 @@ def validate(argv, first):
             raise CliError(msg, usage=True)
         kind, val = o[1], o[2]
         nxt = argv[i + 1] if i + 1 < len(argv) else None
-        if kind in ("str", "int", "case", "method", "real") and nxt is None:
+        if kind in ("str", "int", "origin", "case", "method", "real") and nxt is None:
             raise CliError(f"{a} needs {val}")
         if kind == "str":
+            i += 1
+        elif kind == "origin":
+            v = _int(nxt)
+            if v is None or (v < 1 and v != -1):
+                raise CliError(f"{a} needs an observation number >= 1, or -1 for the end "
+                               f"of the data, got `{nxt}'")
             i += 1
         elif kind == "int":
             v = _int(nxt)
@@ -300,7 +313,7 @@ def parse(argv):
     o = dict(files=files, p=p, q=q, r=r, case=1, case_given=False, mean=False,
              nodrift=[], diag_ar=False, diag_cov=False, ma=None, fixb2=None, fixb2row={},
              xpre=[], xlink=None, xsys=[], gzero=[], lrtest=False, bootstrap=0, irfboot=0,
-             forecast=0, estwin=0, csv=None, alpha=None, weakex=0, fdhess=False,
+             forecast=0, estwin=0, origin=0, csv=None, alpha=None, weakex=0, fdhess=False,
              name=None, method=1, multistart=0, rungs=False, differenced=False, interv=False, unported=[])
     i = first
     while i < len(argv):
@@ -370,6 +383,8 @@ def parse(argv):
             o["forecast"] = int(nxt)
         elif a == "-estwin":
             o["estwin"] = int(nxt)
+        elif a == "-O":
+            o["origin"] = int(nxt)
         elif a == "-C":
             o["csv"] = nxt
         elif a == "-alpha":
@@ -384,7 +399,7 @@ def parse(argv):
             o["interv"] = True
         elif a == "-name":
             o["name"] = nxt
-        if kind in ("str", "int", "case", "method", "real"):
+        if kind in ("str", "int", "origin", "case", "method", "real"):
             i += 1
         elif kind == "tol_opt" and nxt is not None and not nxt.startswith("-"):
             i += 1
@@ -436,6 +451,8 @@ def _refusals(o):
                        or o["q"] > 0 or o["p"] < 2):
         from .api import MSG_GZERO
         raise CliError("ERROR: " + MSG_GZERO, code=2)
+    if o["origin"] != 0 and o["forecast"] < 1:
+        raise CliError("ERROR: -O needs a horizon: give -f H", code=2)
     if o["lrtest"] and o["rungs"]:
         raise CliError("ERROR: one mode per run: -lrtest, -specs, -rungs, -matest/-artest "
                        "and -eval\n       cannot be combined.", code=2)
@@ -545,7 +562,7 @@ def _execute(o, out, err):
                         xpre=o["xpre"] or None, xlink=o["xlink"],
                         forecast=o["forecast"], fdhess=o["fdhess"], alpha=o["alpha"],
                         weakex=o["weakex"] or None, fixb2=o["fixb2"], estwin=o["estwin"],
-                        multistart=o["multistart"], gzero=o["gzero"] or None)
+                        origin=o["origin"], multistart=o["multistart"], gzero=o["gzero"] or None)
     except (ValueError, NotImplementedError) as e:
         msg = str(e)
         err.write((msg if msg.startswith("ERROR") else "ERROR: " + msg) + "\n")
@@ -567,8 +584,11 @@ def _execute(o, out, err):
         # .out says so (bugs/py-cli-irfboot-few)
         _write(base + ".irfboot", ib)
         out.write(f"Bands written to {base}.irfboot\n")
-    if res.forecast_h:
-        _write(base + ".forecast", res.forecast_text(base))
+    fct = res.forecast_text(base) if res.forecast_h else None
+    if fct is not None:
+        # with -O outside the data there is no forecast and no file: the .out
+        # says so, as the C's
+        _write(base + ".forecast", fct)
         out.write(f"Forecasts written to {base}.forecast\n")
     rec = res.recursive_text()
     if rec is not None:

@@ -51,6 +51,7 @@ class FitResult:
     fdhess: object = None   # -fdhess: fdhess.FdHess (se and cov are its when .ok)
     forecast_h: int = 0     # -f H
     estwin: int = 0         # -estwin E
+    origin: int = 0         # -O g: the forecast report's origin (0: not given)
     gate: object = None     # r = 0, all diagonal: fit.Gate with the certificate
     provenance: object = None   # results.Provenance: who computed the bootstrap
     _fv: object = field(default=None, repr=False, compare=False)
@@ -256,16 +257,35 @@ class FitResult:
         return Diagnostics(d["lags"], d["Q"], d["df"], d["pQ"], d["JB"], d["JB_df"],
                            d["pJB"], d["skewness"], d["kurtosis"], d["part_df"])
 
-    def forecasts(self, H=None, conf=0.95):
+    def _forecast_from(self, origin=None):
+        """The structures the forecast leaves from: the fit's own (the end of
+        the estimation sample) or, with -O g, those of the data cut at the
+        origin (forecast.forecast_at_origin); None when -O g gives none."""
+        origin = self.origin if origin is None else _origin(origin)
+        if not origin:
+            return self._final()
+        from .forecast import forecast_at_origin
+        return forecast_at_origin(self, origin)
+
+    def forecasts(self, H=None, conf=0.95, origin=None):
         """The forecasts in levels as arrays (drvec.results.Forecasts): the
         numbers of <base>.forecast. H defaults to fit(forecast=H)'s; a fit with
-        -estwin forecasts from the end of its window, as the C does."""
+        -estwin forecasts from the end of its window, as the C does. origin:
+        the C's -O g, observation g of the input (1-based) or -1 for the end
+        of the data, with the fit's parameters and sigma2 and the residuals of
+        the data cut there; it defaults to fit(origin=)'s, and 0 is the end of
+        the estimation sample. An origin outside 11..nobs_raw raises."""
         from .forecast import forecast_arrays
         from .results import Forecasts
         H = self.forecast_h if H is None else int(H)
         if H < 1:
             raise ValueError("forecasts need a horizon: H >= 1 (or fit(forecast=H))")
-        d = forecast_arrays(self, self._final(), H, conf)
+        fv = self._forecast_from(origin)
+        if fv is None:
+            g = self.origin if origin is None else int(origin)
+            raise ValueError("-O %d: no forecast from that origin; it must be inside "
+                             "11..%d" % (g, self.data.nobs_raw))
+        d = forecast_arrays(self, fv, H, conf)
         return Forecasts(d["dates"], list(self.names), np.array(d["level"], float),
                          np.array(d["low"], float), np.array(d["high"], float),
                          np.array(d["se"], float), d["conf"], d["z"],
@@ -282,11 +302,15 @@ class FitResult:
         return None if d is None else RestrictionLR(**d)
 
     def forecast_text(self, base):
-        """<base>.forecast, as the C writes it (None without -f)."""
+        """<base>.forecast, as the C writes it (None without -f, or when -O g
+        gives no forecast: the C writes no file then)."""
         if not self.forecast_h:
             return None
         from .forecast import forecast_vec
-        return forecast_vec(self, self._final(), self.forecast_h, base)[1]
+        fv = self._forecast_from()
+        if fv is None:
+            return None
+        return forecast_vec(self, fv, self.forecast_h, base)[1]
 
     def recursive_text(self):
         """<base>.recursive, the per-origin errors of -estwin (None without it,
@@ -344,6 +368,15 @@ class FitResult:
             if p.label == label:
                 return p
         raise KeyError(label)
+
+
+def _origin(origin):
+    """-O g as the C reads it: an observation number >= 1, or -1 (the end of
+    the data); 0 or None is "not given"."""
+    g = int(origin or 0)
+    if g < -1:
+        raise ValueError("-O needs an observation number, or -1 for the end of the data")
+    return g
 
 
 def _data(pre_files):
@@ -499,7 +532,7 @@ def fit(pre_files, p, q, r, case=2, ma="free", diag_ar=False, diag_cov=False,
         fixb2row=None, nodrift=None, trend=False, irfboot=0, xsys=None,
         xpre=None, xlink=None, forecast=0, fdhess=False, alpha=None, weakex=None,
         fixb2=None, estwin=0, multistart=0, log=None, seed=None, workers=None,
-        engine=None, folder=None, progress=None, gzero=None):
+        engine=None, folder=None, progress=None, gzero=None, origin=0):
     """Estimate the VARMA-VEC of rank r on the `.pre` files (the C's
     `drvec f1.pre ... p q r -case <case>`), with the C's ladder and search.
 
@@ -516,6 +549,13 @@ def fit(pre_files, p, q, r, case=2, ma="free", diag_ar=False, diag_cov=False,
     forecast: -f H, H steps in levels with their theoretical bands (the .out's
     section and FitResult.forecast_text). estwin: -estwin E, the fit on rows
     1..E and, with -f H, the rolling-origin evaluation (recursive_text).
+    origin: -O g, the ORIGIN of the forecast report: observation g of the
+    input (1-based), or -1 for the current end of the data; 0, the default,
+    is the end of the estimation sample. Independent of estwin: the parameters
+    and sigma2 stay the estimation's and the residuals up to the origin come
+    from the data cut there. With estwin=E, origin=-1 is tracking: new
+    observations, the same parameters, the forecast from the last datum.
+    Needs forecast=H.
     multistart: -multistart n, n - 1 jittered starts added to the search.
     gzero: -gzero i j, pairs (i, j) (1-based, the input's order): Gamma_k[i][j]
     = 0 for every k, series j out of equation i's short run; with alpha/weakex
@@ -533,6 +573,9 @@ def fit(pre_files, p, q, r, case=2, ma="free", diag_ar=False, diag_cov=False,
     if (xpre or xlink) and not (xpre and xlink):
         raise ValueError("-xpre and -xlink go together: the inputs and the\n"
                          "       network of links that says where they enter.")
+    origin = _origin(origin)
+    if origin and not forecast:
+        raise ValueError("-O needs a horizon: give -f H")
     if xlink and (forecast or estwin):
         raise ValueError(
             "-xlink needs the .pre route in the levels layout, and a\n"
@@ -748,6 +791,7 @@ def fit(pre_files, p, q, r, case=2, ma="free", diag_ar=False, diag_cov=False,
             out.gate.ll_start = concentrated(spec.M, rd.n, f1, f2)
     out.forecast_h = int(forecast or 0)
     out.estwin = int(estwin or 0)
+    out.origin = origin
     out.alpha_free = alpha_free
     out.lr_free = lr_free
     out.xs_df = xs_df

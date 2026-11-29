@@ -1,0 +1,19 @@
+DRVEC 0.14 -- forecasts from a VEC(1) model
+input=ew45o51.inp p=2 q=1 r=1 case=2 freq=1 horizon=4 bands=95%
+Levels in each series' own units (deterministic path added back, refactor divided out, Box-Cox inverted: the median under a log).  Columns 1..1 are the Y2 block, 2..2 the Y1 block.
+Low/High are +/- 1.9600 standard errors in the model's units, transformed at both ends; s.e. by the delta method and are THEORETICAL: they assume the specification is right.
+
+Series 1 (muskrat):
+  date               Level            Low           High         s.e.
+  1901           13.533591      13.127848      13.939333     0.207015
+  1902           13.398335      12.884125      13.912544     0.262357
+  1903           13.168923      12.616818      13.721028     0.281692
+  1904           12.991825      12.436024      13.547627     0.283578
+
+Series 2 (mink):
+  date               Level            Low           High         s.e.
+  1901           10.910724      10.509666      11.311781     0.204625
+  1902           11.085821      10.452418      11.719225     0.323171
+  1903           11.094732      10.437188      11.752276     0.335488
+  1904           11.050926      10.369653      11.732200     0.347595
+

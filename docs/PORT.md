@@ -275,8 +275,10 @@ fixture triggers it).
   the det path is each file's deterministic component since milestone 5, §13).
   The `.forecast` file's first line names the port and its version.
 * **`-estwin E`** (`Data.estwin`, rolling_eval 5990): the fit on rows 1..E of
-  nabla Y; the rolling evaluation filters the WHOLE sample with those parameters
-  and rolls the origin over E..n-H; `<base>.recursive` (or -C FILE). The C's
+  nabla Y; the rolling evaluation rolls the origin over E..n-H with those
+  parameters, Ybar and the residuals rebuilt AT EACH ORIGIN on the data cut
+  there (§14; until BUG-68 it filtered the WHOLE sample once);
+  `<base>.recursive` (or -C FILE). The C's
   header dates the first observation as nobs_raw - nobs + 1 (1862 for a window
   on 1851..1900), and the per-series diagnosis is offset the same way; the port
   does the same.
@@ -413,3 +415,51 @@ differed from the C's by the ulps of that order. With fue 0.1.18 and drvec C
 verdict changes, and C 0.13 gives C 0.12's files on all 211.
 
 No C defect found in the deterministic or backcast paths.
+
+## 14. The origin of the report and the cut evaluation (drvec C 0.14)
+
+Two changes of drvec C 0.14 (atsw-gui e964abd, 2026-11-29: 82f9c58 and
+82151d2), ported together. Both rest on one operation, the C's `nobs = o`
+before its cast: `Data.at(r, upto=o)`, the rank data CUT AT ROW o of nabla Y
+whatever the window, and `forecast.CutFit`, the cast and elf's residuals
+(atf = TRUE) on it with the parameters held.
+
+* **`-O g`** (`fit(origin=g)`, `FitResult.origin`, `forecasts(origin=g)`;
+  forecast_at_origin). The estimation sample and the origin of the `-f H`
+  report are two independent choices, as in drtran and drvarma. Observation g
+  of the input is row g - 1 of nabla Y (one is consumed by the difference);
+  -1 is the end of the data. The report -- the .out's Forecast section and
+  `<base>.forecast` -- is forecast_vec's, handed the CutFit at that row in
+  the place of the fit's own structures: the parameters and sigma2 are the
+  ESTIMATION's (`res.sigma2`), the residuals come from the data cut at the
+  origin, and the self-check's sample is the cut one. With `-estwin E -O -1`
+  it is tracking. Without -O nothing changes. An origin outside 11..nobs_raw,
+  or a point the cast or elf refuse there, gives the C's line in the .out,
+  "(-O g: no forecast from that origin; it must be inside 11..n)", and no
+  `<base>.forecast` (`forecast_text` is None; `forecasts()` raises). The
+  command line's checks are the C's: `-O` without `-f H` is refused with exit
+  2, a value below 1 other than -1 with exit 1 (the option table's `origin`
+  kind, the C's A_ORIGIN).
+* **BUG-68, the rolling evaluation** (rolling_eval; `bugs/drvec-c-eval-future`).
+  The residuals came from ONE elf over the whole sample. elf's residual at t
+  is the expectation of the shock given ALL the data it is handed, so the
+  residual at each origin had seen the observations the forecast was about to
+  be scored against. Now each origin o has its own CutFit on 1..o (the first,
+  E, is also the check that the cast and elf work with these parameters; a
+  later origin that is refused is skipped, not scored). It only moves a model
+  with a moving average: at q = 0 forecast_core reads no residual, and Ybar's
+  rows do not depend on the cut. Hence the oracle's three -estwin cases of
+  before (ewin, e1fc, e1sfc, all q = 0) do not move, and the evaluation and
+  -O agree at every origin: row o of `<base>.recursive` is the report of
+  `-O o+1`.
+
+The oracle for both is drvec C 0.14 at e964abd, on mink-muskrat with q = 1
+(tests/data/oracle/SOURCE: ew45, ew45o46, ew45o51, ew45end, ew40; the command
+lines of the C's battery on the .pre route). On Linux x86_64 with GSL the
+.forecast and the .recursive are byte-identical but for their first line, and
+the .out after golden.sh's filter **and without fuf's FORECAST REPORT**: 0.14
+writes that table per series after -f's own (atsw-gui 90470f3), and the port
+does not have it yet (tests/oracle.without_fuf_report drops it from the C's
+file). `csrc/`, the bundled C, is not moved: it stays at 800a540 (0.13, with
+BUG-68 and without -O); only the bootstraps run on it, which neither change
+touches.

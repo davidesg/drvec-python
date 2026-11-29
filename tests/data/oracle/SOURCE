@@ -209,3 +209,35 @@ line, so their banners did not move:
                               against -20.9312, which the old binary did not
                               reach with -multistart 30 either; the whole fit
                               moves
+
+-O g and BUG-68 (2026-11-29): atsw-gui e964abd (main after PRs #232-#233),
+drvec C 0.14, unpublished: -O g, the origin of the forecast report (82f9c58),
+and BUG-68, the rolling evaluation cuts the data at each origin (82151d2).
+bin/drvec built in place in a checkout of that commit with its Makefile (gcc
+13.3, Ubuntu 24.04's GSL 2.7.1, libgsl.so.27), sha256
+3238de95d13a0f33fac0ff25ea95f46264ad487c8395af9f0c2354e7545fdfe4. csrc/ is
+NOT vendored from it: it stays at 800a540 (0.13), which has BUG-68 and no -O;
+the bundled binary runs the bootstraps only, which neither change touches,
+and tests/test_bundled.py does not run these five cases.
+Run in a directory holding the fixtures, each with `-name <label>`:
+  ew45     mmpre.muskrat.pre mmpre.mink.pre 2 1 1 -case 2 -f 4 -estwin 45
+  ew45o46  mmpre.muskrat.pre mmpre.mink.pre 2 1 1 -case 2 -f 4 -estwin 45 -O 46
+  ew45o51  mmpre.muskrat.pre mmpre.mink.pre 2 1 1 -case 2 -f 4 -estwin 45 -O 51
+  ew45end  mmpre.muskrat.pre mmpre.mink.pre 2 1 1 -case 2 -f 4 -estwin 45 -O -1
+  ew40     mmpre.muskrat.pre mmpre.mink.pre 2 1 1 -case 2 -f 3 -estwin 40
+           (each + .forecast, .recursive)
+They are the command lines of the C's battery (tests/run_tests.sh, on
+datasets/mauricio/mink_muskrat.inp) on the .pre route: the same data, and the
+same evaluation (RMSE of ew45, muskrat h = 1..4: 0.354139, 0.525615, 0.707520,
+0.862541; mink: 0.344890, 0.555570, 0.581797, 0.510182, on both routes).
+The five .out are the C's files whole, so they carry what the port does not
+write yet: fuf's FORECAST REPORT, one table per series after -f's own (0.14,
+atsw-gui 90470f3). The tests drop those blocks (oracle.without_fuf_report)
+and compare the rest byte for byte after golden.sh's filter.
+
+BUG-68 moves no file stored before it. ewin, e1fc and e1sfc, the three
+-estwin cases, are q = 0: the recursion uses no residual and Ybar's rows do
+not depend on where the sample is cut. Run again with the e964abd binary,
+their .recursive and .forecast are byte-identical to the stored ones but for
+the banner, and their .out too after golden.sh's filter and without the
+FORECAST REPORT blocks. Nothing was regenerated.
