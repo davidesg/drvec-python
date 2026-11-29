@@ -273,7 +273,8 @@ fixture triggers it).
   B2, the bands through the psi weights and level_error_map, the one-step
   self-check, and the back-transform to each series' units (bt_level/bt_jac;
   the det path is each file's deterministic component since milestone 5, §13).
-  The `.forecast` file's first line names the port and its version.
+  The `.forecast` file's first line names the port and its version. After its
+  table the .out carries fuf's FORECAST REPORT, one table per series (§15).
 * **`-estwin E`** (`Data.estwin`, rolling_eval 5990): the fit on rows 1..E of
   nabla Y; the rolling evaluation rolls the origin over E..n-H with those
   parameters, Ybar and the residuals rebuilt AT EACH ORIGIN on the data cut
@@ -457,9 +458,66 @@ The oracle for both is drvec C 0.14 at e964abd, on mink-muskrat with q = 1
 (tests/data/oracle/SOURCE: ew45, ew45o46, ew45o51, ew45end, ew40; the command
 lines of the C's battery on the .pre route). On Linux x86_64 with GSL the
 .forecast and the .recursive are byte-identical but for their first line, and
-the .out after golden.sh's filter **and without fuf's FORECAST REPORT**: 0.14
-writes that table per series after -f's own (atsw-gui 90470f3), and the port
-does not have it yet (tests/oracle.without_fuf_report drops it from the C's
-file). `csrc/`, the bundled C, is not moved: it stays at 800a540 (0.13, with
-BUG-68 and without -O); only the bootstraps run on it, which neither change
-touches.
+the .out after golden.sh's filter, whole: fuf's FORECAST REPORT, which 0.14
+writes per series after -f's own table, is §15. `csrc/`, the bundled C, is
+not moved: it stays at 800a540 (0.13, with BUG-68 and without -O and that
+table); only the bootstraps run on it, which none of these changes touches.
+
+## 15. fuf's FORECAST REPORT in the .out (drvec C 0.14)
+
+`forecast.fuf_report` is the C's `write_fuf_report` (atsw-gui 90470f3, read at
+e964abd), called where the C calls it: at the end of forecast_vec's .out
+section, after the note on the Y1 s.e. and before -estwin's evaluation. It is
+the table fue/fuf, drtran and drvarma write (`forecast_table_acii`), one per
+series in the .inp's column order (the Y2 block, then Y1), so the analyst and
+the tools downstream read the same table whatever produced the forecast. The
+table above it and `<base>.forecast` do not change.
+
+* **The rows.** The last H + 1 observations up to the origin (the rows before
+  the first observation are skipped, not padded), then the H forecasts. An
+  observation prints its level, its period variation, its annual variation
+  (freq > 1 and a datum a year back) and ERR; a forecast prints the level and
+  the two variations, each with its standard deviation, and no ERR. Absent
+  fields are a dash.
+* **The scale.** The LEVEL column is z, the series' own units (bt_level, as
+  -f's table). The variations, every standard deviation and ERR are on the
+  transformed level y* = refactor·BoxCox(z) = w + det, times 100/refactor
+  when lambda = 0 (a percentage) and 1/refactor otherwise: drvarma's
+  convention. The level's s.d. is therefore NOT the one of -f's table (the
+  delta-method s.e. in z units) but the theoretical SE of the band in y*
+  units, scaled.
+* **The standard deviations: no second route.** The error of
+  y*(n+h) − y*(n+h−k) has weights G_m − G_{m−k}, G_{<0} = 0, on the same level
+  maps G_m as the band (level_error_map; forecast_arrays keeps them, `_G` and
+  `_Sig`, as the C keeps Gs and Sig): k = 1 is the period variation, k = freq
+  the annual one. `_fuf_sd` is fuf_var_k with its order of sums.
+* **ERR** is the one-step level error G_0 a_t: the residual itself for the Y2
+  block (nabla Y2 is in levels one step ahead), and a_W − B2' a_∇Y2 for Y1.
+  The residuals are the ones forecast_vec is handed: the fit's without -O,
+  and with -O g those of the data cut at the origin with the estimation's
+  parameters (CutFit, §14). So with `-estwin E -O -1`, tracking, the
+  observations that arrived after the window carry their one-step error:
+  ERR is how a tool downstream follows the model. The first observation of
+  the input, which the difference consumes, has no ERR.
+* **Not ported, because the port has no such route:** the C's refusal with
+  -differenced ("no FORECAST REPORT: with -differenced the levels of the Y2
+  block are unknown"; the .pre route is always in levels), its `bt_on` = 0
+  branch (lambda = 1, refactor = 1, no det: the .inp route) and its guard
+  M >= 64 (a stack buffer of the C).
+
+Homologation (tests/test_fuf_report.py). On Linux x86_64 with GSL the .out of
+the fifteen -f cases of the oracle is the C's at e964abd byte for byte after
+golden.sh's filter, whole: fc201, fc211, fcpre, ewin, e1fc, dfc, dfcmon,
+e1sfc, dcpfc, b40 (their stored .out, cut with 0.12/0.13, were cut again:
+SOURCE) and ew45, ew45o46, ew45o51, ew45end, ew40. They cover annual,
+quarterly and monthly calendars, logarithms (E1: the factor is 100) and
+deterministic terms; no fixture has a refactor other than 1, so the division
+by refactor is checked by what it must preserve (test_the_scale: with
+refactor 10 or 100 the variations are still the differences of BoxCox(level),
+and the level's s.d. still the band's) and was compared with the C once, by
+hand (2026-11-30: E1 with refactor 100, mink-muskrat with refactor 10, annual
+and relabelled monthly: the tables byte-identical). Off the oracle's platform
+the table is compared to 1e-2 relative, and the window-45 cases, one
+trajectory of the search (§14, tests/test_origin.py), are skipped; the
+identities of the C's battery (run_tests.sh 8af) and the test of tracking
+hold everywhere.

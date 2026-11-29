@@ -115,6 +115,17 @@ alone carries no LR: the C prints none. The bands from the C engine carry the
 `forecast.forecast_arrays` computes the numbers and `forecast_vec` prints the
 C's files from them, so an array and the file cannot disagree.
 
+With `forecast=H` the `.out` ends its Forecast section with **fuf's FORECAST
+REPORT**, as the C's since 0.14: one table per series with the last `H + 1`
+observations up to the origin (level, period and annual variation, and ERR,
+the one-step error) and the `H` forecasts (level and variations, each with
+its standard deviation). The level is in the series' units; the variations,
+the standard deviations and ERR are on `refactor·BoxCox(z)`, times
+`100/refactor` under a log (per cent) and `1/refactor` otherwise. With
+`estwin=E, origin=-1` the ERR column carries the one-step errors of the
+observations that arrived after the window. It is text of the `.out` only:
+no accessor returns it (docs/PORT.md §15).
+
 ## The VEC in levels, forecast by drvarma (`to_levels_varma`)
 
 `drvec.to_levels_varma(fit)` writes the fitted VEC as a VARMA in levels,

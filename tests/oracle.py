@@ -80,10 +80,38 @@ _FUF = re.compile(r"\nFORECAST REPORT: \n(?:.*\n)*? \+-+\+\n(?:.*\n)*? \+-+\+\n"
                   r"(?:.*\n)*? \+-+\+\n")
 
 
+def fuf_reports(text):
+    """fuf's FORECAST REPORT blocks of a .out, one per series, in the file's
+    order: the table -f H writes after its own since drvec C 0.14 (atsw-gui
+    90470f3, write_fuf_report; the port's forecast.fuf_report). Each block
+    runs from its title to the third border line of its table."""
+    return _FUF.findall(text)
+
+
 def without_fuf_report(text):
-    """A drvec C 0.14 .out without fuf's FORECAST REPORT, the table per series
-    that -f H writes after its own since 0.14 (atsw-gui 90470f3). The port does
-    not write it yet (TODO.md), so the files of the oracle cut with 0.14
-    (SOURCE: ew45, ew45o46, ew45o51, ew45end, ew40) are compared without it.
-    Each block runs from its title to the third border line of its table."""
+    """A .out without fuf's FORECAST REPORT blocks: what a drvec C 0.13 writes
+    for a -f run. The oracle's -f files are 0.14's on this point (SOURCE) and
+    the port writes the table, so the port's comparisons take the files
+    WHOLE; this is for the bundled C, vendored from 0.13 (test_bundled.py),
+    and for the tolerance tier, which compares the table on its own
+    (test_fuf_report.py)."""
     return _FUF.sub("", text)
+
+
+def fuf_rows(block):
+    """A FORECAST REPORT block -> (name, origin, H, observed, forecast): the
+    two lists of rows, each (date, [seven fields]), a field a float or None
+    for a dash. The columns: LEVEL value and s.d., period variation and s.d.,
+    annual variation and s.d., ERR."""
+    lines = block.split("\n")
+    name = [l for l in lines if l.startswith("VARIABLE NAME: ")][0].split(": ", 1)[1]
+    origin = [l for l in lines if l.startswith("FORECAST ORIGIN :")][0].split(":")[1].strip()
+    H = int([l for l in lines if l.startswith("LEAD TIME")][0].split(":")[1])
+    obs, fc = [], []
+    for l in lines:
+        t = l.split()
+        if len(t) != 8 or t[0] in ("|", "+"):
+            continue
+        row = (t[0], [None if v == "-" else float(v) for v in t[1:]])
+        (obs if row[1][1] is None else fc).append(row)
+    return name, origin, H, obs, fc

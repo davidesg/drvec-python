@@ -11,11 +11,11 @@ oracle's files (tests/data/oracle, SOURCE; drvec C 0.14, atsw-gui e964abd):
 q = 1: with a moving average the recursion reads the residuals, which is where
 the origin and BUG-68 show (the q = 0 cases of test_forecast.py do not move).
 The checks of the C's battery (tests/run_tests.sh, 8e) are here too, on the
-.pre route. The C's .out carries fuf's FORECAST REPORT, which the port does
-not write yet: it is dropped from the oracle's file (oracle.without_fuf_report)
-and the rest compared as in test_forecast.py -- byte for byte on the oracle's
-platform, to 1e-3 relative elsewhere; the first line of the .forecast and the
-.recursive names the program and is not compared."""
+.pre route. The files are compared as in test_forecast.py -- the .out whole,
+fuf's FORECAST REPORT included, byte for byte on the oracle's platform, to
+1e-3 relative elsewhere (the table at its own tier, test_fuf_report.py); the
+first line of the .forecast and the .recursive names the program and is not
+compared."""
 import io
 import os
 import shutil
@@ -78,12 +78,13 @@ def _one_trajectory(label):
 def test_the_out_file(label):
     _one_trajectory(label)
     mine = golden_filter(_fit(label).out_text(label))
-    theirs = golden_filter(without_fuf_report(out_text(label + ".out")))
+    theirs = golden_filter(out_text(label + ".out"))
     if STRICT:
         assert mine == theirs
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
-        sec = lambda t: t.split("  Forecast\n")[1].split("one-step self-check")[1]  # noqa: E731
+        sec = lambda t: without_fuf_report(  # noqa: E731
+            t.split("  Forecast\n")[1].split("one-step self-check")[1])
         _close(sec(mine).split("\n", 1)[1], sec(theirs).split("\n", 1)[1])
 
 
@@ -247,7 +248,7 @@ def test_end_to_end(scratch):
     assert "Forecasts written to ew45end.forecast" in out
     _one_trajectory("ew45end")
     mine = golden_filter((scratch / "ew45end.out").read_text())
-    theirs = golden_filter(without_fuf_report(out_text("ew45end.out")))
+    theirs = golden_filter(out_text("ew45end.out"))
     pairs = [((scratch / ("ew45end" + e)).read_text().split("\n", 1)[1],
               out_text("ew45end" + e).split("\n", 1)[1]) for e in (".forecast", ".recursive")]
     if STRICT:

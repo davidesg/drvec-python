@@ -180,17 +180,20 @@ article's inputs (private: nothing of them in this repo).
       the rolling evaluation cut at each origin (C defect inherited and fixed
       with it, `bugs/drvec-c-eval-future`, `repro.py` exits 1 while open).
       ew45, ew45o46, ew45o51, ew45end, ew40 against the C (tests/test_origin.py).
-- [ ] **fuf's FORECAST REPORT in the .out** (drvec C 0.14, atsw-gui 90470f3):
-      after -f's table, one table per series with the last H + 1 observations,
-      their one-step errors (ERR) and the H forecasts with the s.d. of the
-      level and of the variations. Not ported: the .out of every -f case
-      differs from 0.14's by those blocks alone on the cases compared
-      (tests/oracle.without_fuf_report drops them from the five 0.14 files).
+- [x] **fuf's FORECAST REPORT in the .out** (2026-11-30; drvec C 0.14,
+      atsw-gui 90470f3, at e964abd): after -f's table, one table per series
+      with the last H + 1 observations, their one-step errors (ERR) and the H
+      forecasts with the s.d. of the level and of the variations
+      (`forecast.fuf_report`, docs/PORT.md §15). The .out of the fifteen -f
+      cases of the oracle is the C's whole (tests/test_fuf_report.py; ten
+      older .out cut again with e964abd, SOURCE). With that, a -f run of the
+      port and of the C at e964abd write the same .out: nothing else differs.
 - [ ] **csrc/ at drvec C 0.14**: the bundled C is 800a540 (0.13), with BUG-68
       and without -O, the FORECAST REPORT and the rank test with -trend. Only
-      the bootstraps run on it. Moving it means c_engine.C_VERSION, the
-      banners test_bundled.py and conftest.c_exact normalise (0.12/0.13), and
-      the .out of every -f case of the oracle.
+      the bootstraps run on it. Moving it means c_engine.C_VERSION and the
+      banners test_bundled.py and conftest.c_exact normalise (0.12/0.13); the
+      .out of every -f case of the oracle is 0.14's already, and
+      test_bundled.py's without_fuf_report (its three -f cases) goes then.
 - [ ] `-specs`: it fits -warma and -mawarma, neither of which is ported (the
       -warma branch of vec_shootx and init_guess, the -mawarma MA class).
 - [ ] The rank test with `-alpha`/`-weakex`/`-fixb2`, `-diagar`/`-diagcov` (the C

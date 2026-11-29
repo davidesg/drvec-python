@@ -2,9 +2,27 @@
 
 ## Unreleased
 
-Two changes of drvec C 0.14 (atsw-gui `e964abd`, unpublished), ported
-together; the port's files equal the C's on them (`tests/test_origin.py`,
-five new oracle cases cut with that C: `tests/data/oracle/SOURCE`).
+Three changes of drvec C 0.14 (atsw-gui `e964abd`, unpublished); the port's
+files equal the C's on them (`tests/test_origin.py`,
+`tests/test_fuf_report.py`; five new oracle cases cut with that C and ten
+`.out` cut again with it: `tests/data/oracle/SOURCE`).
+
+- **fuf's FORECAST REPORT in the `.out`** (`forecast.fuf_report`, the C's
+  `write_fuf_report`; `docs/PORT.md` §15). After its own table, `-f H` writes
+  the table fue/fuf, drtran and drvarma write, series by series: the last
+  `H + 1` observations with their period and annual variation and their
+  one-step error (ERR), then the `H` forecasts with the standard deviation of
+  the level, of the period variation and of the annual one. The variations
+  are on the transformed level, `y* = refactor·BoxCox(z)`, times
+  `100/refactor` under a log (a percentage) and `1/refactor` otherwise; the
+  level is in the series' own units. The two new standard deviations come
+  from the same level maps `G_m` as the band (`G_m − G_{m−k}`), and ERR is
+  `G_0 a_t`. With `-estwin E -O -1` (tracking) the residuals are those of the
+  data cut at the origin, so the observations that arrived after the window
+  carry their one-step error in ERR. **Every `.out` of a `-f` run gains those
+  lines** (per series, `2H + 14`); the table above them, `<base>.forecast`,
+  `<base>.recursive` and the accessors do not change. The `.out` of every
+  `-f` case of the oracle, fifteen, is now the C's file whole.
 
 - **`-O g`: the origin of the forecast report** (`fit(origin=g)`,
   `FitResult.forecasts(origin=g)`, `drvec-py ... -O g`). The report of `-f H`
@@ -31,9 +49,10 @@ five new oracle cases cut with that C: `tests/data/oracle/SOURCE`).
   the model has a moving average** (at q = 0 the recursion reads no residual:
   the stored oracle cases, all q = 0, do not move); the fit, `-f` and the rest
   do not change.
-- Not in the port yet: fuf's FORECAST REPORT, the table per series that drvec
-  C 0.14 writes in the `.out` after `-f`'s own; and `csrc/`, the bundled C,
-  stays at 0.13 (`800a540`), which runs the bootstraps only.
+- Not moved: `csrc/`, the bundled C, stays at 0.13 (`800a540`), which runs
+  the bootstraps only. Run by hand on a `-f` case it writes no FORECAST
+  REPORT (and has BUG-68 and no `-O`); `tests/test_bundled.py` compares its
+  three `-f` cases without the table.
 
 ## 0.1.2 — 2026-11-15
 

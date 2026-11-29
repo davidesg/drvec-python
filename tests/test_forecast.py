@@ -11,13 +11,16 @@ SOURCE):
 The first line of the .forecast and the .recursive names the program and its
 version (the oracle's DRVEC 0.12 or 0.13 against the port's), and is not compared. On the oracle's
 platform everything else is byte-identical; elsewhere the numbers follow the
-estimates and are compared to 1e-3 relative."""
+estimates and are compared to 1e-3 relative. The .out is compared WHOLE: since
+drvec C 0.14 it ends -f's section with fuf's FORECAST REPORT, one table per
+series (the five .out here were cut again with that C: SOURCE), which
+test_fuf_report.py also checks on its own."""
 import os
 
 import pytest
 
 from conftest import E1, EXACT, FIXTURES, PRE, STRICT
-from oracle import golden_filter, out_text
+from oracle import golden_filter, out_text, without_fuf_report
 
 import drvec
 
@@ -70,7 +73,9 @@ def test_the_out_file(label):
         assert mine == theirs
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
-        sec = lambda t: t.split("  Forecast\n")[1].split("one-step self-check")[1]  # noqa: E731
+        # fuf's FORECAST REPORT is compared at its own tier (test_fuf_report.py)
+        sec = lambda t: without_fuf_report(  # noqa: E731
+            t.split("  Forecast\n")[1].split("one-step self-check")[1])
         _close(sec(mine).split("\n", 1)[1], sec(theirs).split("\n", 1)[1])
 
 
