@@ -175,6 +175,22 @@ article's inputs (private: nothing of them in this repo).
       .irfboot left behind, and the .forecast/.recursive that follow never
       written. The library is fine. Fix: write the .irfboot (and say so) only
       when the text is not None, as the C does.
+- [x] **`-O g` and BUG-68** (2026-11-29; drvec C 0.14, atsw-gui e964abd):
+      the origin of the forecast report (`fit(origin=)`, docs/PORT.md §14) and
+      the rolling evaluation cut at each origin (C defect inherited and fixed
+      with it, `bugs/drvec-c-eval-future`, `repro.py` exits 1 while open).
+      ew45, ew45o46, ew45o51, ew45end, ew40 against the C (tests/test_origin.py).
+- [ ] **fuf's FORECAST REPORT in the .out** (drvec C 0.14, atsw-gui 90470f3):
+      after -f's table, one table per series with the last H + 1 observations,
+      their one-step errors (ERR) and the H forecasts with the s.d. of the
+      level and of the variations. Not ported: the .out of every -f case
+      differs from 0.14's by those blocks alone on the cases compared
+      (tests/oracle.without_fuf_report drops them from the five 0.14 files).
+- [ ] **csrc/ at drvec C 0.14**: the bundled C is 800a540 (0.13), with BUG-68
+      and without -O, the FORECAST REPORT and the rank test with -trend. Only
+      the bootstraps run on it. Moving it means c_engine.C_VERSION, the
+      banners test_bundled.py and conftest.c_exact normalise (0.12/0.13), and
+      the .out of every -f case of the oracle.
 - [ ] `-specs`: it fits -warma and -mawarma, neither of which is ported (the
       -warma branch of vec_shootx and init_guess, the -mawarma MA class).
 - [ ] The rank test with `-alpha`/`-weakex`/`-fixb2`, `-diagar`/`-diagcov` (the C

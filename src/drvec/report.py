@@ -794,7 +794,17 @@ def _report_fit(res, sofar):
     o += operator_roots(res, fv)
     o += diagnose_ybar(res, fv)
     H = getattr(res, "forecast_h", 0)
-    if H > 0:
+    O = getattr(res, "origin", 0)
+    if H > 0 and O != 0:
+        # -O g: the report leaves from observation g, with the estimation's
+        # parameters and sigma2 (forecast_at_origin, drvec.c)
+        from .forecast import forecast_at_origin, forecast_vec, origin_refused
+        fo = forecast_at_origin(res, O)
+        if fo is None:
+            o += origin_refused(res, O)
+        else:
+            o += forecast_vec(res, fo, H, getattr(res, "_base", "") or "")[0]
+    elif H > 0:
         from .forecast import forecast_vec
         o += forecast_vec(res, fv, H, getattr(res, "_base", "") or "")[0]
     E = getattr(res, "estwin", 0)

@@ -16,14 +16,15 @@ drvec.fit(pre_files, p, q, r, case=2, ma="free", diag_ar=False, diag_cov=False,
           fixb2row=None, nodrift=None, trend=False, irfboot=0, xsys=None,
           xpre=None, xlink=None, forecast=0, fdhess=False, alpha=None,
           weakex=None, fixb2=None, estwin=0, multistart=0,
-          seed=None, workers=None, engine=None, folder=None, progress=None)
+          seed=None, workers=None, engine=None, folder=None, progress=None,
+          gzero=None, origin=0)
     -> FitResult
 ```
 
 One VARMA-VEC of rank `r`, with the C's ladder start and search. The options
 are the C's (`-case`, `-fixb2row i v`, `-nodrift i`, `-trend`, `-irfboot N`,
 `-xsys i`, `-gzero i j` (`gzero=[(i, j), ...]`), `-xpre/-xlink`, `-f H`, `-fdhess`, `-alpha FILE`, `-weakex i`,
-`-fixb2 [v]`, `-estwin E`, `-multistart n`); the combinations the C refuses
+`-fixb2 [v]`, `-estwin E`, `-O g` (`origin=g`), `-multistart n`); the combinations the C refuses
 are refused with its words. `seed`, `workers`, `engine`, `folder` and
 `progress` act on the `-irfboot` bootstrap only (below).
 
@@ -31,6 +32,20 @@ are refused with its words. `seed`, `workers`, `engine`, `folder` and
 `nobs`, `termcode`), the labelled parameters (`params`, `param(label)`: label,
 kind, value, s.e.), and writes the C's files: `out_text(base)`,
 `forecast_text(base)`, `recursive_text()`, `irfboot_text(base)`.
+
+`origin=g` is the C's `-O g`, the ORIGIN of the forecast report: observation
+`g` of the input (1-based), or -1 for the current end of the data; 0, the
+default, is the end of the estimation sample. It is independent of `estwin`:
+the parameters and sigma2 stay the estimation's, and the residuals up to the
+origin come from the data cut there. With `estwin=E, origin=-1` it is
+tracking: observations have arrived after the window, the model is the same
+and the forecast leaves from the last one. It needs `forecast=H`. An origin
+outside 11..n gives no forecast: the `.out` says so, `forecast_text` is None
+and `forecasts()` raises. `estwin=E` with `forecast=H` also writes the
+rolling-origin evaluation: the parameters of 1..E held, and at each origin
+E..n-H the residuals rebuilt on the data cut at that origin (nothing later
+than an origin enters its forecast), so row `o` of `recursive_text()` is the
+report of `origin=o+1`.
 
 ## `rank_test`
 
@@ -89,7 +104,7 @@ is error-correcting). The residuals and the stationary representation are
 | `long_run()` | `LongRun` | "Long-Run Gain and Mean Lag": `gain`, `mean_lag` (nan where undefined), `shock_sd`, `converged`, `k_stop`, `tail`, `beta_gain` |
 | `irf_bands()` | `IrfBands` or None | `-irfboot`: `irf`, `irf_pct[p]`, `fevd`, `fevd_pct[p]` for p in 2.5, 5, 50, 95, 97.5; `nok`, `nfail` |
 | `diagnostics()` | `Diagnostics` or None | Hosking's Q (`hosking_Q`, `hosking_df`, `hosking_p`, `hosking_lags`) and the multivariate JB (`jb`, `jb_df`, `jb_p`, `jb_skewness`, `jb_kurtosis`) |
-| `forecasts(H=None, conf=0.95)` | `Forecasts` | `<base>.forecast`: `dates`, `level`, `low`, `high`, `se` (H, M) in each series' units; `model_level`, `model_se` before the back-transform |
+| `forecasts(H=None, conf=0.95, origin=None)` | `Forecasts` | `<base>.forecast`: `dates`, `level`, `low`, `high`, `se` (H, M) in each series' units; `model_level`, `model_se` before the back-transform. `origin`: the C's `-O g` (default: the fit's; 0: the end of the estimation sample) |
 | `restriction_lr` | `RestrictionLR` or None | the LR block: `kind` (alpha, fixb2row, fixb2row+alpha, xsys, xlink), `ll_free`, `ll_restricted`, `lr`, `df`, `pvalue` |
 
 `K` defaults to the `.out`'s horizon (10 when n < 40, else 20). `-fixb2`

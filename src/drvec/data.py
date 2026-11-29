@@ -128,15 +128,25 @@ class Data:
         """The C's nobs: the rows of nabla Y the fit sees (-estwin trims it)."""
         return self.estwin if self.estwin else self.nobs_raw - 1
 
-    def at(self, r, full=False):
-        """build_y2_levels for rank r (cached); full=True ignores -estwin (the
-        rolling evaluation filters the whole sample)."""
-        key = r if (full is False or not self.estwin) else (r, "full")
+    def at(self, r, full=False, upto=None):
+        """build_y2_levels for rank r (cached); full=True ignores -estwin;
+        upto=o is the data CUT AT ROW o of nabla Y (the C's `nobs = o` before
+        its cast: the rolling evaluation at each origin and -O, which must see
+        nothing later), whatever the window."""
+        if upto is not None:
+            key = (r, "upto", int(upto))
+        else:
+            key = r if (full is False or not self.estwin) else (r, "full")
         if key in self._ranks:
             return self._ranks[key]
         M = self.M
         s = M - r
-        n = self.nobs_raw - 1 if (full or not self.estwin) else self.estwin
+        if upto is not None:
+            n = int(upto)
+            if n > self.nobs_raw - 1:
+                raise ValueError("the cut is past the end of the data")
+        else:
+            n = self.nobs_raw - 1 if (full or not self.estwin) else self.estwin
         if n < 3:
             raise ValueError("the levels layout needs at least 4 observations")
         raw = self.raw
