@@ -60,8 +60,23 @@ def _body(text):
 #  Against the C                                                               #
 # --------------------------------------------------------------------------- #
 
+def _one_trajectory(label):
+    """The fit on the first 45 observations with q = 1 is ONE trajectory of
+    the search, and off the oracle's platform it ends at another optimum:
+    macOS and Windows give 13.4676 where Linux x86_64 and the C give 13.3739
+    for muskrat one step ahead (s.e. 0.2212 against 0.2070). That is a fit
+    1e-3 cannot hold, so the comparison with the C's numbers is skipped there
+    as conftest's `fragile` cases are. What -O and BUG-68 PROMISE does not
+    depend on the optimum, and the tests below this block check it on every
+    platform. The window of 40 (`ew40`) holds its tolerance everywhere."""
+    if not EXACT and label.startswith("ew45"):
+        pytest.skip("replays one trajectory: the window-45 fit with q = 1 ends "
+                    "at another optimum off the oracle's platform")
+
+
 @pytest.mark.parametrize("label", ORACLE)
 def test_the_out_file(label):
+    _one_trajectory(label)
     mine = golden_filter(_fit(label).out_text(label))
     theirs = golden_filter(without_fuf_report(out_text(label + ".out")))
     if STRICT:
@@ -74,6 +89,7 @@ def test_the_out_file(label):
 
 @pytest.mark.parametrize("label", ORACLE)
 def test_the_forecast_file(label):
+    _one_trajectory(label)
     mine = _fit(label).forecast_text(label).split("\n", 1)[1]
     theirs = out_text(label + ".forecast").split("\n", 1)[1]
     if EXACT:
@@ -84,6 +100,7 @@ def test_the_forecast_file(label):
 
 @pytest.mark.parametrize("label", ORACLE)
 def test_the_recursive_file(label):
+    _one_trajectory(label)
     mine = _fit(label).recursive_text().split("\n", 1)[1]
     theirs = out_text(label + ".recursive").split("\n", 1)[1]
     if EXACT:
@@ -95,6 +112,7 @@ def test_the_recursive_file(label):
 def test_the_evaluation_summary():
     """The C's RMSE after BUG-68 (engines/drvec/docs/BUGS.md; before it they
     were 0.3351, 0.4525, 0.5901, 0.7335 and 0.3242, 0.5470, 0.5817, 0.5257)."""
+    _one_trajectory("ew45")
     block = _fit("ew45").out_text("ew45").split("=== Rolling-origin evaluation")[1]
     rmse = {}
     for line in block.splitlines():
@@ -227,6 +245,7 @@ def test_end_to_end(scratch):
     rc, out, err = _err(MM + "2 1 1 -case 2 -f 4 -estwin 45 -O -1 -name ew45end".split())
     assert rc == 0, err
     assert "Forecasts written to ew45end.forecast" in out
+    _one_trajectory("ew45end")
     mine = golden_filter((scratch / "ew45end.out").read_text())
     theirs = golden_filter(without_fuf_report(out_text("ew45end.out")))
     pairs = [((scratch / ("ew45end" + e)).read_text().split("\n", 1)[1],
