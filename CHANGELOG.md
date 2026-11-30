@@ -7,6 +7,10 @@ files equal the C's on them (`tests/test_origin.py`,
 `tests/test_fuf_report.py`; five new oracle cases cut with that C and ten
 `.out` cut again with it: `tests/data/oracle/SOURCE`).
 
+- **The head of fuf's table in English**, with the C (atsw-gui, 30-nov-2026):
+  `QUARTER /MONTH` and `ANNUAL` for `TRIMEST /MONT` and `ANUAL`. The widths
+  do not move; the fifteen oracle `.out` change in those two lines only.
+
 - **fuf's FORECAST REPORT in the `.out`** (`forecast.fuf_report`, the C's
   `write_fuf_report`; `docs/PORT.md` §15). After its own table, `-f H` writes
   the table fue/fuf, drtran and drvarma write, series by series: the last

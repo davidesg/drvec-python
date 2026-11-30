@@ -270,8 +270,8 @@ _FUF_RULE = " +" + "-" * 76 + "+\n"
 _FUF_HEAD = (_FUF_RULE
              + " |       |       LEVEL        |              VARIATION              |         |\n"
              + " | DATE  +--------------------+-------------------------------------+   ERR   |\n"
-             + " |       |   VALUE   |  STD   | TRIMEST |  STD   |  ANUAL  |  STD   |         |\n"
-             + " |       |           |        |  /MONT  |        |         |        |         |\n"
+             + " |       |   VALUE   |  STD   | QUARTER |  STD   | ANNUAL  |  STD   |         |\n"
+             + " |       |           |        | /MONTH  |        |         |        |         |\n"
              + _FUF_RULE)
 
 
