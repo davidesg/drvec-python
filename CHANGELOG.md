@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 — 2026-12-17
+## 0.1.3 — unreleased
 
 Three changes of drvec C 0.14 (atsw-gui `e964abd`, unpublished); the port's
 files equal the C's on them (`tests/test_origin.py`,
