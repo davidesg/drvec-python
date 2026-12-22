@@ -219,6 +219,22 @@ article's inputs (private: nothing of them in this repo).
       (atsw-gui engines/drvec, residual diagnostics) and report.py's
       `residual_diagnostics`, together, since the .out is byte-identical.
 
+## The MA wall off the oracle's platform (2026-12-22)
+
+With the exact likelihood (drvec C 0.14, atsw-gui 6351982) the eight fits
+that end with an MA root on the invertibility wall (conftest.WALL: proute,
+ms211, fdh211, fc211, ddet211, fixb2row, cprq, ew40) end where the optimiser's path
+takes them, and the path moves with the platform: on CI's Windows case 1's
+winner is `johansen` where Linux's is `nested`, and fc211, fixb2row, cprq and
+ddet211 move the logL up to 0.2, and macOS moves ew40. With the xi truncated they happened to end
+in one place (`cold` everywhere). Linux x86_64 keeps every byte; elsewhere
+their trajectory-dependent checks skip (conftest.on_the_wall). On CI's own
+ubuntu-24.04 the one difference is ew45's Wald for Theta(1), 954639370.99xx:
+its covariance is near singular, so statistics of 1e6 or more are compared
+to 9 significant digits (oracle.wall_wald).
+Not studied, by decision (atsw-gui ESTUDIO-xitol.md, BUG-0030 / A2): the
+wall is accepted as it is in drvarma.
+
 ## C defects found in milestone 3 (not patched; for the lead)
 
 - [ ] **-alpha accepts an A of deficient rank** (atsw-gui BUG-58) (`bugs/drvec-c-alpha-rank`,

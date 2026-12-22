@@ -2,7 +2,7 @@ Program          : DRVEC 0.12
 Input Data File  : the .pre files
 Output File      : rungs.out
 Model            : VARMA-VECM(2,1), M = 2 series, cointegration rank r = 1
-Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997), xi sequence truncated at 1e-3
+Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997)
 Transformation   : VECM to stationary VARMA (Mauricio 2006)
 Deterministic    : case 2 -- E[nabla Y2] = 0, E[W] free
 Structure        : F free, Theta free (the default; -mafree), Sigma free
@@ -16,24 +16,23 @@ Sample           : 61 observations from 1851, annual (raw 62)
 At r = 0 with diagonal Phi, Theta and Sigma the likelihood factorises,
 so the joint fit must equal the sum of the univariate fits exactly.
 
-  univariate 1 (p=2, q=1)   logL =     -20.0579540523
-  univariate 2 (p=2, q=1)   logL =     -14.5698646497
-                                 sum  =     -34.6278187020
-                                 joint=     -34.6278187020
-  (both sides untruncated; the fit's own logL, xi truncated at 1e-03, is -34.6278400446)
+  univariate 1 (p=2, q=1)   logL =     -20.0579540404
+  univariate 2 (p=2, q=1)   logL =     -14.5698646500
+                                 sum  =     -34.6278186904
+                                 joint=     -34.6278186906
 
-  crossing identity (joint - sum) = -7.567e-12   (tolerance 1.0e-06)   VERIFIED
+  crossing identity (joint - sum) = -1.634e-10   (tolerance 1.0e-06)   VERIFIED
 
   rung                          npar         logL         AIC         BIC
   ---------------------------------------------------------------------
   0  F, Theta, Sigma diagonal     5     -34.6278      1.2993      1.4723
-  1  Sigma free                   6     -30.5844      1.1995      1.4071
-  2  F and Theta free            10      -1.0495      0.3623      0.7083
+  1  Sigma free                   6     -30.5843      1.1995      1.4071
+  2  F and Theta free            10      -1.0494      0.3623      0.7083
 
   step        LR = 2*[L(k+1) - L(k)]    df    p-value
   -----------------------------------------------------
-  0 -> 1           8.0869         1      0.0045
-  1 -> 2          59.0699         4      0.0000
+  0 -> 1           8.0871         1      0.0045
+  1 -> 2          59.0697         4      0.0000
 
   These are ordinary nested comparisons: the restricted model is
   an INTERIOR point of the wider one, so the log-likelihood cannot

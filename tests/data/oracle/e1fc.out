@@ -2,7 +2,7 @@ Program          : DRVEC 0.12
 Input Data File  : the .pre files
 Output File      : e1fc.out
 Model            : VARMA-VECM(2,0), M = 3 series, cointegration rank r = 1
-Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997), xi sequence truncated at 1e-3
+Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997)
 Transformation   : VECM to stationary VARMA (Mauricio 2006)
 Deterministic    : case 2 -- E[nabla Y2] = 0, E[W] free
 Structure        : F free, Theta absent (q = 0), Sigma free
@@ -22,7 +22,6 @@ so the joint fit must equal the sum of the univariate fits exactly.
   univariate 3 (p=2, q=0)   logL =     195.7542764412
                                  sum  =     494.7641672987
                                  joint=     494.7641672987
-  (both sides untruncated; the fit's own logL, xi truncated at 1e-03, is 494.7641672987)
 
   crossing identity (joint - sum) = -5.446e-11   (tolerance 1.0e-06)   VERIFIED
   rung 1  (F diag, Theta diag, Sigma free)   logL = 503.6171064897
@@ -1190,7 +1189,7 @@ Q(10) = 37.607     k <= 0      Q( 9) =  9.015      k < 0
 =============================================================
 
   one-step self-check: max |Ybar_t - a_t - pred(t|t-1)| = 2.776e-17 over 35 obs
-  (the residue is the xi truncation, of order xitol = 1e-03)
+  (the exact likelihood: the residue is rounding)
 
 8 steps ahead, in levels.  Columns are the .inp's: Y2 block (1..2), then Y1.
 s.e. are THEORETICAL; a 95% band is +/- 1.9600 s.e.

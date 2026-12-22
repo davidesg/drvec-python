@@ -32,10 +32,10 @@ def test_the_rungs(label):
     theirs = golden_filter(out)
     if label == "e1rungs" and not EXACT:
         # E1's rungs are criterion-3 stops on a flat surface (TODO.md, "E1 is
-        # ill-defined"), and its gate is BORDERLINE in the C itself: joint - sum
-        # = -4.120e-06 against a tolerance of 1e-6, NOT VERIFIED. CI run
-        # 38753032614: macOS lands on the other side (VERIFIED) and Windows
-        # moves rung 2 by 5.8e-3. Off the oracle's platform what must hold is
+        # ill-defined"). With the xi truncated (until 2026-12-22) its gate was
+        # BORDERLINE in the C itself, -4.120e-06 against 1e-6, and CI run
+        # 38753032614 landed on both sides; with the exact likelihood the C's
+        # gap is -4.5e-13. Windows moved rung 2 by 5.8e-3. Off the oracle's platform what must hold is
         # that the verdict printed is the one its own gap gives, and the rungs.
         line = mine.split("crossing identity (joint - sum) =")[1].split("\n")[0]
         gap, tol = float(line.split()[0]), float(line.split("tolerance")[1].split(")")[0])

@@ -7,8 +7,10 @@ scale concentrated out of the two factors it returns,
     sigma2 = f1 / (n m)
 
 with the C's TRUNCATED constant LOG2PI = 1.837877066 (4.1e-10 below log 2 pi;
-drtran-python uses log(2 pi): do not copy that). `xitol` is +1e-3 in every fit
-(the xi sequence truncated, the default `-m 1`) and -1e-3 in the entry gate.
+drtran-python uses log(2 pi): do not copy that). `xitol` is -1e-3 everywhere:
+the exact likelihood, the xi sequence whole, as the C's default `-m 1` (until
+2026-12-22 the C's `-m 1` truncated at +1e-3, an inverted mapping; the approximate
+`-m 2` is not ported).
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ from drvarma._engine import elf_c
 from .cast import shootx
 
 LOG2PI = 1.837877066
-XITOL = 1.0e-3
+XITOL = -1.0e-3          # exact: the C's -m 1 (a negative xitol never truncates)
 
 
 def concentrated(m, n, f1, f2):

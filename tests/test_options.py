@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from conftest import EXACT, FIXTURES, STRICT, TOL_EST, TOL_LL, TOL_SE
+from conftest import EXACT, FIXTURES, on_the_wall, STRICT, TOL_EST, TOL_LL, TOL_SE
 from oracle import golden_filter, number_after, out_text, param_table
 
 import drvec
@@ -36,6 +36,7 @@ def _fit(label):
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_logl_and_estimates(label):
+    on_the_wall(label)
     res = _fit(label)
     out = out_text(label + ".out")
     assert abs(res.loglik - number_after(out, "logelf           :")) < (1e-6 if EXACT else TOL_LL)
@@ -60,6 +61,7 @@ def test_the_out_file(label):
 
 
 def test_fixb2row_lr_against_the_free_model():
+    on_the_wall("fixb2row")
     res = _fit("fixb2row")
     out = out_text("fixb2row.out")
     assert abs(res.lr_free - number_after(out, "logL H(r)  free        :")) < (1e-6 if EXACT else TOL_LL)

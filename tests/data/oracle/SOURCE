@@ -269,3 +269,24 @@ byte-identical after the filter) and were not touched.
 The bundled C (csrc/, 800a540, 0.13) writes no such table: tests/
 test_bundled.py compares its three -f cases (e1fc, dfcmon, fcpre) with these
 files without the blocks (oracle.without_fuf_report).
+
+The exact likelihood (2026-12-22): atsw-gui 6351982 (PR #261), drvec C 0.14
+with `-m 1` exact, as designed (until then the line inherited from drvarma,
+`(met == 2) ? -1e-3 : 1e-3`, truncated the xi sequence at 1e-3 by default;
+study engines/drvarma/docs/ESTUDIO-xitol.md). Every case above was cut again
+with that binary, each with its command line and `-name <label>`, in a
+directory holding every fixture, and compared with the stored file after
+golden.sh's filter. Of the 100 files, 83 moved, and they were replaced with
+their stored banner lines ("Program : DRVEC ..." and the version line of the
+.forecast and .recursive), as in the regenerations above:
+  - 30 move in numbers, all of models with q >= 1: proute fixb2row fc211
+    fdh211 ms211 rungs cprq e1rungs e1fit dgateq dgatepq e1gate ddet211
+    dstep (.out), fc211.forecast, and the .out, .forecast and .recursive of
+    ew45, ew45o46, ew45o51, ew45end and ew40. proute, on the MA wall: logL
+    6.478620 -> 5.918932 and the winner `cold' -> `nested'. E1: the fit
+    773.1127716394 -> 773.5833841665, and e1gate's and e1rungs' gate is
+    VERIFIED now (-4.5e-13; it was -4.120e-06, NOT VERIFIED: the truncation).
+  - the others, q = 0 among them, only in the .out header ("Estimation" no
+    longer says "xi sequence truncated at 1e-3") and in the gate's note on
+    the fit's truncated logL, which the C writes only when it truncates.
+tests/data/golden/proute.est.txt was dumped again (its README).

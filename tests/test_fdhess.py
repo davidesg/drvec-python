@@ -16,7 +16,7 @@ DECISION (Hessian used or not) is asserted everywhere."""
 import numpy as np
 import pytest
 
-from conftest import E1, EXACT, PRE, STRICT, TOL_EST, TOL_FDSE_REL, TOL_LL
+from conftest import E1, EXACT, on_the_wall, PRE, STRICT, TOL_EST, TOL_FDSE_REL, TOL_LL
 from oracle import golden_filter, number_after, out_text, param_table
 
 import drvec
@@ -67,6 +67,7 @@ def test_on_the_boundary_the_bfgs_ones_are_kept():
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_the_out_file(label):
+    on_the_wall(label)
     mine = golden_filter(_fit(label).out_text(label))
     theirs = golden_filter(out_text(label + ".out"))
     if STRICT:

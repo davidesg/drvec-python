@@ -19,7 +19,7 @@ import os
 
 import pytest
 
-from conftest import E1, EXACT, FIXTURES, PRE, STRICT
+from conftest import E1, EXACT, FIXTURES, on_the_wall, PRE, STRICT
 from oracle import golden_filter, out_text, without_fuf_report
 
 import drvec
@@ -67,6 +67,7 @@ def _close(mine, theirs, rel=1e-3):
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_the_out_file(label):
+    on_the_wall(label)
     mine = golden_filter(_fit(label).out_text(label))
     theirs = golden_filter(out_text(label + ".out"))
     if STRICT:
@@ -81,6 +82,7 @@ def test_the_out_file(label):
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_the_forecast_file(label):
+    on_the_wall(label)
     mine = _fit(label).forecast_text(label).split("\n", 1)[1]
     theirs = out_text(label + ".forecast").split("\n", 1)[1]
     if EXACT:

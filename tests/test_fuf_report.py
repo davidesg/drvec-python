@@ -23,7 +23,7 @@ import re
 
 import pytest
 
-from conftest import E1, FIXTURES, PRE, STRICT
+from conftest import E1, FIXTURES, on_the_wall, PRE, STRICT
 from oracle import fuf_reports, fuf_rows, golden_filter, out_text
 from test_forecast import _close
 
@@ -68,6 +68,7 @@ def _blocks(label):
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_the_table_is_the_cs(label):
+    on_the_wall(label)
     test_origin._one_trajectory(label)
     mine = fuf_reports(golden_filter(_out(label)))
     theirs = fuf_reports(golden_filter(out_text(label + ".out")))

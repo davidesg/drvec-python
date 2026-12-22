@@ -28,7 +28,7 @@ import os
 import numpy as np
 import pytest
 
-from conftest import E1, EXACT, FIXTURES, PRE
+from conftest import E1, EXACT, FIXTURES, on_the_wall, PRE
 from oracle import out_text
 
 import drvec
@@ -135,6 +135,7 @@ def _body(text):
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_the_oracles_forecast_file(label):
+    on_the_wall(label)
     res = _fit(label)
     H = res.forecast_h
     mine = _forecast_file(res, H, to_levels_varma(res).forecast(H))

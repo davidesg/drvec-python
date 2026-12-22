@@ -52,16 +52,13 @@ def test_the_gate_and_its_certificate(label):
     assert abs(g.ll_start - number_after(sec, "logL AT the values brought in   =")) <= tol
     assert abs(g.fit_ll - number_after(sec, "logL of the diagonal fit        =")) <= tol
     # the decisions: the .pre route's start (init_guess, not the .pre models)
-    # is not the univariate optimum, and the contract holds -- except on E1,
-    # whose diagonal fit stops on criterion 3 (the line search) and misses the
-    # gate by a hair in the C itself (-4.120e-06 against 1e-6, as e1rungs' gate,
-    # TODO.md): there the oracle's verdict on its platform, and elsewhere the
-    # verdict the port's own gap gives, which rounding can flip
-    if label == "e1gate":
+    # is not the univariate optimum, and the contract holds. Until 2026-12-22
+    # E1 missed it by a hair in the C itself (-4.120e-06 against 1e-6, a
+    # criterion-3 stop of the diagonal fit): that was the xi truncation. With
+    # the exact likelihood the fit stops on the gradient and the gap is
+    # -4.5e-13. Off the oracle's platform E1 keeps the verdict its own gap gives
+    if label == "e1gate" and not EXACT:
         assert g.verified == (abs(g.gap) < 1e-6)
-        if EXACT:
-            assert res.termcode == 3
-            assert not g.verified and "*** NOT VERIFIED ***" in sec
     else:
         assert g.verified and "VERIFIED" in sec
     assert g.fit_ll - g.ll_start > 1e-3 and "A SPECIFICATION" in sec
@@ -73,10 +70,10 @@ def test_the_out_file(label):
     theirs = golden_filter(out_text(label + ".out"))
     if STRICT:
         assert mine == theirs
-    elif label == "e1gate" and _fit(label).gate.verified:
-        # the verdict flipped off the oracle's platform: the C's paragraph on
-        # a failed contract (7 lines) is not written
-        assert len(mine.splitlines()) == len(theirs.splitlines()) - 7
+    elif label == "e1gate" and not _fit(label).gate.verified:
+        # the verdict flipped off the oracle's platform: the port writes the
+        # paragraph on a failed contract (7 lines) the C did not
+        assert len(mine.splitlines()) == len(theirs.splitlines()) + 7
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
 

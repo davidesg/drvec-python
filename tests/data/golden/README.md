@@ -23,6 +23,14 @@ The calls appear in the C's order: 24 for `proute` (the r = 0 ladder, the
 profile, the r = 1 search with its nested chain) and 11 + 20 x 11 for `rankboot`
 (the observed data, then each replication).
 
+**2026-12-22, the exact default.** `proute.est.txt` was dumped again from the
+C that makes `-m 1` the exact likelihood (`git archive` of atsw-gui 5a62a59,
+PR #261's branch, whose `engines/drvec` and `lib` are those of main's 6351982;
+the same hooks, the same command): its `proute.out` is
+byte-identical to `../oracle/proute.out` after golden.sh's filter. Its q = 1
+calls move; `rankboot.est.txt` (q = 0) came out byte-identical and was not
+touched.
+
 ## `rng_first.txt`, `rng_reference.c` — the bootstrap generator
 
 `rng_reference.c` is `boot_normal` copied verbatim from drvec.c:2203-2223 with a

@@ -23,8 +23,8 @@ import shutil
 import numpy as np
 import pytest
 
-from conftest import EXACT, FIXTURES, PRE, STRICT
-from oracle import golden_filter, out_text, without_fuf_report
+from conftest import EXACT, FIXTURES, PRE, STRICT, on_the_wall
+from oracle import golden_filter, out_text, wall_wald, without_fuf_report
 from test_forecast import _close
 
 import drvec
@@ -68,10 +68,13 @@ def _one_trajectory(label):
     1e-3 cannot hold, so the comparison with the C's numbers is skipped there
     as conftest's `fragile` cases are. What -O and BUG-68 PROMISE does not
     depend on the optimum, and the tests below this block check it on every
-    platform. The window of 40 (`ew40`) holds its tolerance everywhere."""
+    platform. The window of 40 (`ew40`) held its tolerance everywhere until
+    the exact likelihood (2026-12-22): it ends on the MA wall too, and CI's
+    macOS moves it (conftest.WALL)."""
     if not EXACT and label.startswith("ew45"):
         pytest.skip("replays one trajectory: the window-45 fit with q = 1 ends "
                     "at another optimum off the oracle's platform")
+    on_the_wall(label)
 
 
 @pytest.mark.parametrize("label", ORACLE)
@@ -80,7 +83,7 @@ def test_the_out_file(label):
     mine = golden_filter(_fit(label).out_text(label))
     theirs = golden_filter(out_text(label + ".out"))
     if STRICT:
-        assert mine == theirs
+        assert wall_wald(mine) == wall_wald(theirs)
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
         sec = lambda t: without_fuf_report(  # noqa: E731
@@ -112,7 +115,9 @@ def test_the_recursive_file(label):
 
 def test_the_evaluation_summary():
     """The C's RMSE after BUG-68 (engines/drvec/docs/BUGS.md; before it they
-    were 0.3351, 0.4525, 0.5901, 0.7335 and 0.3242, 0.5470, 0.5817, 0.5257)."""
+    were 0.3351, 0.4525, 0.5901, 0.7335 and 0.3242, 0.5470, 0.5817, 0.5257) and
+    with the exact likelihood (before 2026-12-22, the xi truncated: 0.354139,
+    0.525615, 0.707520, 0.862541 and 0.344890, 0.555570, 0.581797, 0.510182)."""
     _one_trajectory("ew45")
     block = _fit("ew45").out_text("ew45").split("=== Rolling-origin evaluation")[1]
     rmse = {}
@@ -121,8 +126,8 @@ def test_the_evaluation_summary():
         if len(t) == 5 and t[1] in ("muskrat", "mink"):
             rmse.setdefault(t[1], []).append(float(t[3]))
     tol = 5e-7 if EXACT else 1e-3
-    assert rmse["muskrat"] == pytest.approx([0.354139, 0.525615, 0.707520, 0.862541], abs=tol)
-    assert rmse["mink"] == pytest.approx([0.344890, 0.555570, 0.581797, 0.510182], abs=tol)
+    assert rmse["muskrat"] == pytest.approx([0.357818, 0.534108, 0.700922, 0.839016], abs=tol)
+    assert rmse["mink"] == pytest.approx([0.330017, 0.524487, 0.549745, 0.487623], abs=tol)
     assert "13 origins, 45..57" in block
 
 
@@ -252,7 +257,7 @@ def test_end_to_end(scratch):
     pairs = [((scratch / ("ew45end" + e)).read_text().split("\n", 1)[1],
               out_text("ew45end" + e).split("\n", 1)[1]) for e in (".forecast", ".recursive")]
     if STRICT:
-        assert mine == theirs
+        assert wall_wald(mine) == wall_wald(theirs)
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
     for a, b in pairs:

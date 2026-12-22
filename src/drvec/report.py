@@ -13,6 +13,8 @@ winner's banner, then the report proper.
 """
 from __future__ import annotations
 
+from .loglik import XITOL
+
 import math
 
 BAR = "=" * 61
@@ -37,7 +39,7 @@ def header(data, spec, out_name, lrtest=False, how=None):
         L.append(f"Model            : VARMA-VECM({spec.p},{spec.q}), M = {M} series, "
                  f"cointegration rank r = {r}")
     L.append("Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 "
-             "(Mauricio 1997), xi sequence truncated at 1e-3")
+             "(Mauricio 1997)")
     L.append("Transformation   : VECM to stationary VARMA (Mauricio 2006)")
     det = {1: "E[nabla Y2] = 0, E[W] = 0", 2: "E[nabla Y2] = 0, E[W] free",
            3: "E[nabla Y2] free, E[W] free"}[spec.case]
@@ -113,8 +115,9 @@ def gate_block(g):
         return "\n".join(L) + "\n"
     L.append("  %-28s   sum  = %18.10f" % ("", g.sum))
     L.append("  %-28s   joint= %18.10f" % ("", g.joint))
-    L.append("  (both sides untruncated; the fit's own logL, xi truncated at %.0e, is %.10f)"
-             % (1.0e-3, g.fit_ll))
+    if XITOL > 0.0:                      # as the C: only when the fit truncated
+        L.append("  (both sides untruncated; the fit's own logL, xi truncated at %.0e, is %.10f)"
+                 % (XITOL, g.fit_ll))
     ok = g.verified
     L.append("")
     L.append("  crossing identity (joint - sum) = %.3e   (tolerance %.1e)   %s" % (

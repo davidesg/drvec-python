@@ -4,7 +4,7 @@ tests/data/oracle/proute.out: logL to 1e-6, every estimate and s.e. to 1e-4
 the search -- and the 24 est() calls in the C's order."""
 import pytest
 
-from conftest import EXACT, PRE, TOL_EST, TOL_LL, TOL_SE, fragile
+from conftest import EXACT, PRE, TOL_EST, TOL_LL, TOL_SE, fragile, on_the_wall
 from oracle import est_pairs, golden_filter, number_after, out_text, param_table
 
 import drvec
@@ -42,21 +42,24 @@ def test_the_est_calls_are_the_cs(fit):
 def test_logl_and_fit_statistics(fit):
     res, _ = fit
     assert res.npar == 14
-    assert res.search.best.label == "cold"                  # the decision, everywhere
     if not EXACT:
-        assert abs(res.loglik - 6.4786201604443221) < TOL_LL
-        assert abs(res.aic - number_after(OUT, "AIC              :")) < TOL_LL
+        # on the MA wall (conftest.WALL) the winner follows the path: off the
+        # oracle's platform, only that it is the best start and constrained
+        assert res.loglik == max(c.ll for c in res.search.candidates if c.ok)
+        assert res.ma_on_boundary
         return
+    assert res.search.best.label == "nested"
     assert abs(res.loglik - number_after(OUT, "logelf           :")) < 1e-6
-    assert res.loglik == 6.4786201604443221                 # the C's, full precision
+    assert res.loglik == 5.918931963810465                  # the C's, full precision
     assert abs(res.sigma2 - number_after(OUT, "sigma2           :")) < 1e-10
     assert abs(res.aic - number_after(OUT, "AIC              :")) < 1e-10
     assert abs(res.bic - number_after(OUT, "BIC              :")) < 1e-10
-    assert (res.termcode, res.iters) == (2, 66)
-    assert "%.12f" % res.fk == "0.607104141583"
+    assert (res.termcode, res.iters) == (2, 39)
+    assert "%.12f" % res.fk == "0.895557734392"
 
 
 def test_every_estimate_and_se(fit):
+    on_the_wall("proute")
     res, _ = fit
     table = param_table(OUT)
     assert len(table) == 14
@@ -91,13 +94,13 @@ def test_the_ladder_and_the_gate(fit):
     g = lad.gate
     assert g.verified
     if not EXACT:
-        assert abs(g.sum - (-34.6278187020)) < TOL_LL and abs(g.gap) < 1e-9
+        assert abs(g.sum - (-34.6278186904)) < TOL_LL and abs(g.gap) < 1e-9
         return
-    assert "%.10f" % g.univariate[0] == "-20.0579540523"
-    assert "%.10f" % g.univariate[1] == "-14.5698646497"
-    assert "%.10f" % g.sum == "-34.6278187020"
-    assert "%.10f" % g.joint == "-34.6278187020"
-    assert "%.3e" % g.gap == "-7.567e-12"
+    assert "%.10f" % g.univariate[0] == "-20.0579540404"
+    assert "%.10f" % g.univariate[1] == "-14.5698646500"
+    assert "%.10f" % g.sum == "-34.6278186904"
+    assert "%.10f" % g.joint == "-34.6278186906"
+    assert "%.3e" % g.gap == "-1.634e-10"
     assert g.verified
 
 
@@ -106,25 +109,24 @@ def test_the_profile(fit):
     pr = res.seed_info
     assert pr.ok and pr.mult == 0.05
     if not EXACT:
-        assert abs(pr.ladder.ll - (-1.0494593228)) < TOL_LL
-        assert abs(pr.ll - (-0.1533711816)) < TOL_LL
+        assert abs(pr.ladder.ll - (-1.0494286030)) < TOL_LL
+        assert abs(pr.ll - (-0.1581026122)) < TOL_LL
         assert max(abs(a - float(b)) for a, b in zip(
-            pr.x2, ["6.631570", "0.019488", "0.001811", "-0.313737"])) < TOL_EST
+            pr.x2, ["6.626571", "0.019475", "0.001782", "-0.314117"])) < TOL_EST
         return
-    assert "%.10f" % pr.ladder.ll == "-1.0494593228"
-    assert "%.10f" % pr.ll_start == "-0.6964067884"
-    assert "%.10f" % pr.ll == "-0.1533711816"
-    assert (pr.est.iters, "%.12f" % pr.est.fk) == (20, "0.982353116537")
-    assert ["%.6f" % v for v in pr.x2] == ["6.631570", "0.019488", "0.001811", "-0.313737"]
+    assert "%.10f" % pr.ladder.ll == "-1.0494286030"
+    assert "%.10f" % pr.ll_start == "-0.7009306645"
+    assert "%.10f" % pr.ll == "-0.1581026122"
+    assert (pr.est.iters, "%.12f" % pr.est.fk) == (20, "0.982359801534")
+    assert ["%.6f" % v for v in pr.x2] == ["6.626571", "0.019475", "0.001782", "-0.314117"]
 
 
 def test_the_search_table(fit):
     res, _ = fit
     if not EXACT:
-        # the winner and its logL; the losing starts stop on a flat ridge
-        # (tc-3) and are fragile off the oracle's platform
-        assert res.search.best.label == "cold" and res.search.nok == 4
-        assert abs(res.search.best.ll - 6.478620) < TOL_LL
+        # the four starts converge; which wins, and where, follows the path on
+        # the MA wall (conftest.WALL)
+        assert res.search.nok == 4
         return
     table = res.search.table()
     block = OUT.split("\nSearch:")[1].split("The SPREAD")[0]
@@ -132,9 +134,10 @@ def test_the_search_table(fit):
 
 
 def test_the_out_file(fit):
-    """proute.out, all 805 lines, byte for byte after golden.sh's filter."""
+    """proute.out, all 803 lines, byte for byte after golden.sh's filter."""
     res, _ = fit
     mine = golden_filter(res.out_text("proute"))
+    on_the_wall("proute")
     if EXACT and GSL:
         assert mine == golden_filter(OUT)
     else:
