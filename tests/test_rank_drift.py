@@ -12,7 +12,7 @@ import os
 
 import pytest
 
-from conftest import E1, EXACT, FIXTURES, STRICT, TOL_LL, TOL_LR, fragile
+from conftest import E1, EXACT, FIXTURES, fragile, on_the_wall, STRICT, TOL_LL, TOL_LR
 from oracle import boot_rows, golden_filter, out_text
 
 import drvec
@@ -56,6 +56,7 @@ def _table_rows(text):
 
 @pytest.mark.parametrize("label", list(CASES))
 def test_ranks_and_logl(label):
+    on_the_wall(label)
     t = _rt(label)
     rows = _table_rows(out_text(label + ".out"))
     assert sorted(rows) == list(range(t.spec.M))

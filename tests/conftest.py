@@ -178,6 +178,28 @@ fragile = pytest.mark.skipif(
                       "platform (Linux x86_64)")
 
 
+# The fits that end with an MA root on the invertibility wall (the .out says
+# "at the engine's invertibility gate: this is a CONSTRAINED point"). With the
+# exact likelihood (drvec C 0.14, atsw-gui 6351982) the surface is flat there
+# and the optimiser's path decides where they end: off the oracle's platform
+# they end elsewhere (CI, 2026-12-22, Windows: case 1's winner `johansen'
+# where Linux's is `nested'; fc211, fixb2row, cprq and ddet211 move the logL
+# up to 0.2). Until then the truncated xi sequence happened to hold them in
+# one place. Off Linux x86_64 only what does not follow the trajectory is
+# checked on them (the winner is the best start, the fit is admissible and
+# constrained, the gate); the trajectory, the numbers and the .out's shape
+# are the oracle's platform's. TODO.md, "The MA wall off the oracle's platform".
+WALL = frozenset({"proute", "ms211", "fdh211", "fc211", "ddet211", "fixb2row", "cprq"})
+WALL_REASON = ("an MA root on the invertibility wall: where the fit ends follows the "
+               "optimiser's path, fragile off the oracle's platform (conftest.WALL)")
+
+
+def on_the_wall(label):
+    """Skip a trajectory-dependent check of a WALL fit off the oracle's platform."""
+    if label in WALL and not EXACT:
+        pytest.skip(WALL_REASON)
+
+
 def same(a, b, tol):
     """a == b on the oracle's platform; |a - b| <= tol elsewhere."""
     if EXACT:

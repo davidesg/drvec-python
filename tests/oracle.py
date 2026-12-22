@@ -76,6 +76,18 @@ def golden_filter(text):
     return "\n".join(out)
 
 
+_HUGE_WALD = re.compile(r"(Wald chi2\(\d+\) = )(\d{7,}\.\d+)")
+
+
+def wall_wald(text):
+    """A Wald statistic of 1e6 or more has a near-singular covariance (an MA
+    root on the invertibility wall): its last printed digits are rounding, and
+    two Linux x86_64 machines print them differently (CI's ubuntu-24.04 and
+    the oracle's, 2026-12-22: 954639370.9938 and .9970, ew45's Theta(1)).
+    Such statistics are compared to 9 significant digits; nothing else moves."""
+    return _HUGE_WALD.sub(lambda m: m.group(1) + "%.8e" % float(m.group(2)), text)
+
+
 _FUF = re.compile(r"\nFORECAST REPORT: \n(?:.*\n)*? \+-+\+\n(?:.*\n)*? \+-+\+\n"
                   r"(?:.*\n)*? \+-+\+\n")
 

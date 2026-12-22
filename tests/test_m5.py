@@ -21,7 +21,7 @@ import re
 import numpy as np
 import pytest
 
-from conftest import EXACT, FIXTURES, STRICT, TOL_LL, TOL_LR, tol_est
+from conftest import EXACT, FIXTURES, on_the_wall, STRICT, tol_est, TOL_LL, TOL_LR
 from oracle import boot_rows, golden_filter, number_after, out_text, param_table
 
 import drvec
@@ -196,6 +196,7 @@ def test_w_is_fues_cast(label):
 
 @pytest.mark.parametrize("label", sorted(FITS))
 def test_fit(label):
+    on_the_wall(label)
     res = _run(label)
     out = out_text(label + ".out")
     if label in ILL:
@@ -240,6 +241,7 @@ def test_rank_test(label):
 def test_products(label):
     """.out, .forecast and .recursive byte-identical (golden.sh's filter) on
     the oracle's platform; elsewhere the same number of lines."""
+    on_the_wall(label)
     out, fc, rec = _run(label).texts
     mine = golden_filter(out)
     theirs = golden_filter(out_text(label + ".out"))

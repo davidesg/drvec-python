@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 
 from conftest import EXACT, FIXTURES, PRE, STRICT
-from oracle import golden_filter, out_text, without_fuf_report
+from oracle import golden_filter, out_text, wall_wald, without_fuf_report
 from test_forecast import _close
 
 import drvec
@@ -80,7 +80,7 @@ def test_the_out_file(label):
     mine = golden_filter(_fit(label).out_text(label))
     theirs = golden_filter(out_text(label + ".out"))
     if STRICT:
-        assert mine == theirs
+        assert wall_wald(mine) == wall_wald(theirs)
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
         sec = lambda t: without_fuf_report(  # noqa: E731
@@ -254,7 +254,7 @@ def test_end_to_end(scratch):
     pairs = [((scratch / ("ew45end" + e)).read_text().split("\n", 1)[1],
               out_text("ew45end" + e).split("\n", 1)[1]) for e in (".forecast", ".recursive")]
     if STRICT:
-        assert mine == theirs
+        assert wall_wald(mine) == wall_wald(theirs)
     else:
         assert len(mine.splitlines()) == len(theirs.splitlines())
     for a, b in pairs:
