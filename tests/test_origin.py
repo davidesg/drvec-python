@@ -23,7 +23,7 @@ import shutil
 import numpy as np
 import pytest
 
-from conftest import EXACT, FIXTURES, PRE, STRICT
+from conftest import EXACT, FIXTURES, PRE, STRICT, on_the_wall
 from oracle import golden_filter, out_text, wall_wald, without_fuf_report
 from test_forecast import _close
 
@@ -68,10 +68,13 @@ def _one_trajectory(label):
     1e-3 cannot hold, so the comparison with the C's numbers is skipped there
     as conftest's `fragile` cases are. What -O and BUG-68 PROMISE does not
     depend on the optimum, and the tests below this block check it on every
-    platform. The window of 40 (`ew40`) holds its tolerance everywhere."""
+    platform. The window of 40 (`ew40`) held its tolerance everywhere until
+    the exact likelihood (2026-12-22): it ends on the MA wall too, and CI's
+    macOS moves it (conftest.WALL)."""
     if not EXACT and label.startswith("ew45"):
         pytest.skip("replays one trajectory: the window-45 fit with q = 1 ends "
                     "at another optimum off the oracle's platform")
+    on_the_wall(label)
 
 
 @pytest.mark.parametrize("label", ORACLE)

@@ -184,12 +184,13 @@ fragile = pytest.mark.skipif(
 # and the optimiser's path decides where they end: off the oracle's platform
 # they end elsewhere (CI, 2026-12-22, Windows: case 1's winner `johansen'
 # where Linux's is `nested'; fc211, fixb2row, cprq and ddet211 move the logL
-# up to 0.2). Until then the truncated xi sequence happened to hold them in
+# up to 0.2; macOS moves ew40). Until then the truncated xi sequence happened to hold them in
 # one place. Off Linux x86_64 only what does not follow the trajectory is
 # checked on them (the winner is the best start, the fit is admissible and
 # constrained, the gate); the trajectory, the numbers and the .out's shape
 # are the oracle's platform's. TODO.md, "The MA wall off the oracle's platform".
-WALL = frozenset({"proute", "ms211", "fdh211", "fc211", "ddet211", "fixb2row", "cprq"})
+WALL = frozenset({"proute", "ms211", "fdh211", "fc211", "ddet211", "fixb2row", "cprq",
+                  "ew40"})
 WALL_REASON = ("an MA root on the invertibility wall: where the fit ends follows the "
                "optimiser's path, fragile off the oracle's platform (conftest.WALL)")
 
