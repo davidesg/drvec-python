@@ -2,7 +2,7 @@ Program          : DRVEC 0.12
 Input Data File  : the .pre files
 Output File      : cprq.out
 Model            : VARMA-VECM(2,1), M = 2 series, cointegration rank r = 0..1 (sequential test)
-Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997), xi sequence truncated at 1e-3
+Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997)
 Transformation   : VECM to stationary VARMA (Mauricio 2006)
 Deterministic    : case 3 -- E[nabla Y2] free, E[W] free (drifts as in the .pre files)
 Structure        : F free, Theta free (the default; -mafree), Sigma free
@@ -12,51 +12,50 @@ Sample           : 61 observations from 1851, annual (raw 62)
 === Sequential LR test for the cointegration rank ===
 
 === The ladder below the rank: r = 0, from the gate up ===
-  rung 0  (F diag, Theta diag, Sigma diag)   logL = -34.6271860868
+  rung 0  (F diag, Theta diag, Sigma diag)   logL = -34.6271647319
 
 === Entry gate: the factorisation contract ===
 
 At r = 0 with diagonal Phi, Theta and Sigma the likelihood factorises,
 so the joint fit must equal the sum of the univariate fits exactly.
 
-  univariate 1 (p=2, q=1)   logL =     -20.0579540511
-  univariate 2 (p=2, q=1)   logL =     -14.5692106917
-                                 sum  =     -34.6271647428
-                                 joint=     -34.6271647428
-  (both sides untruncated; the fit's own logL, xi truncated at 1e-03, is -34.6271860868)
+  univariate 1 (p=2, q=1)   logL =     -20.0579540404
+  univariate 2 (p=2, q=1)   logL =     -14.5692106915
+                                 sum  =     -34.6271647319
+                                 joint=     -34.6271647319
 
-  crossing identity (joint - sum) = -9.948e-14   (tolerance 1.0e-06)   VERIFIED
-  rung 1  (F diag, Theta diag, Sigma free)   logL = -30.5490766364
-  rung 2  (F free, Theta free, Sigma free)   logL = 1.6047465592
+  crossing identity (joint - sum) = -1.606e-12   (tolerance 1.0e-06)   VERIFIED
+  rung 1  (F diag, Theta diag, Sigma free)   logL = -30.5489516654
+  rung 2  (F free, Theta free, Sigma free)   logL = 1.8891473084
 
 --- rank r = 0 ---
 
-Search: 3 starting points, 3 converged; logL from -6.301565 to 1.887863.  The best is `seed'.
+Search: 3 starting points, 3 converged; logL from -6.301184 to -1.074620.  The best is `seed'.
   start        logL            stop  iters  admissible start
-  seed              1.887863     step     28  as given
-  cold             -6.301565     grad     21  as given
-  nested           -6.301565     grad     20  as given
+  seed             -1.074620      tc3     44  as given
+  cold             -6.301184     grad     21  as given
+  nested           -6.301184     grad     20  as given
   The SPREAD is the diagnostic: on a well-behaved surface every start lands in the same place.
 
 =============================================================
-  OPTIMIZER CONVERGED after 28 iterations
-  Objective function = 0.210558881750
-  Convergence criterion: scaled distance between last two steps <= steptol
+  OPTIMIZER STOPPED after 44 iterations
+  Objective function = 0.241715292081
+  Convergence criterion: last global step failed to locate a lower point
 =============================================================
 
 
 =============================================================
-  OPTIMIZER CONVERGED after 23 iterations
-  Objective function = 0.830949412043
+  OPTIMIZER CONVERGED after 22 iterations
+  Objective function = 0.896551972616
   Convergence criterion: norm of scaled gradient <= gradtol
 =============================================================
 
 
 === -seedgate: the VEC block profiled on the rung below ===
 
-  r = 0 optimum (F, Theta, Sigma)        logL =       1.6047465592
-  admissible entry, Lambda x 0.10          logL =      -3.2069924472
-  + Lambda and B2 profiled on it         logL =       2.4411915932
+  r = 0 optimum (F, Theta, Sigma)        logL =       1.8891473084
+  admissible entry, Lambda x 0.10          logL =      -0.9307918317
+  + Lambda and B2 profiled on it         logL =       2.3997781202
 
   The starting point for the free fit below is that second value, not
   a conditional regression.  Holding the rung below and estimating only
@@ -67,40 +66,40 @@ Search: 3 starting points, 3 converged; logL from -6.301565 to 1.887863.  The be
 
   the pre-estimates the conditional step produced
     Lambda (2 x 1):
-          0.031052
-          0.042947
+          0.023891
+          0.040322
     B2 (1 x 1):
-         -0.222728
-    mean block (1):       7.812902
+         -0.171314
+    mean block (1):       8.481989
 
 --- rank r = 1 ---
 
-Search: 4 starting points, 4 converged; logL from -1.500797 to 6.478620.  The best is `cold'.
+Search: 4 starting points, 4 converged; logL from 1.552934 to 5.918932.  The best is `nested'.
   start        logL            stop  iters  admissible start
-  seed              2.848003     step     45  as given
-  cold              6.478620     step     66  as given
-  johansen         -1.500797      tc3     36  as given
-  nested            5.752906     step     41  as given
+  seed              2.821883     step     61  as given
+  cold              5.376967      tc3     25  as given
+  johansen          1.552934     step     79  as given
+  nested            5.918932     step     39  as given
   The SPREAD is the diagnostic: on a well-behaved surface every start lands in the same place.
 
 =============================================================
-  OPTIMIZER CONVERGED after 66 iterations
-  Objective function = 0.607104141583
+  OPTIMIZER CONVERGED after 39 iterations
+  Objective function = 0.895557734392
   Convergence criterion: scaled distance between last two steps <= steptol
 =============================================================
 
 
   r    npar        logL         AIC         BIC
   ---------------------------------------------------
-  0      11       1.8879      0.2988      0.6794
-  1      14       6.4786      0.2466      0.7311
+  0      11      -1.0746      0.3959      0.7765
+  1      14       5.9189      0.2650      0.7494
 
   H0: P = r   vs   H1: P = r+1        LR = 2*[L(r+1) - L(r)]
   (asymptotic critical values: case 3 — NOT TABULATED HERE)
 
   r    M-r        LR      10%      5%      1%
   ---------------------------------------------------
-  0       2     9.1815        -        -        -   (no values)   [MA on the boundary at rank 1: no known distribution]
+  0       2    13.9871        -        -        -   (no values)   [MA on the boundary at rank 0: no known distribution]   [check: rank 0 stopped by criterion 3]
 
   Distribution is the non-standard Johansen one.  That MA terms do
   not affect it (Yap and Reinsel 1995, Thm. 3; Mauricio 2006, Remark 5)

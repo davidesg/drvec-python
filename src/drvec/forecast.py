@@ -19,6 +19,8 @@ the horizon, a step or a trend goes on), and the s.e. by the delta method.
 """
 from __future__ import annotations
 
+from .loglik import XITOL
+
 import math
 
 
@@ -208,8 +210,11 @@ def forecast_vec(res, fv, H, base, conf=0.95):
             if d > worst:
                 worst = d
     o += ("\n  one-step self-check: max |Ybar_t - a_t - pred(t|t-1)| = %.3e over %d obs\n"
-          "  (the residue is the xi truncation, of order xitol = %.0e)\n"
-          % (worst, n - t0 + 1, 1.0e-3))
+          % (worst, n - t0 + 1))
+    if XITOL > 0.0:                      # as the C: -m 2, elf truncated xi
+        o += "  (the residue is the xi truncation, of order xitol = %.0e)\n" % XITOL
+    else:
+        o += "  (the exact likelihood: the residue is rounding)\n"
     o += ("\n%d step%s ahead, in levels.  Columns are the .inp's: Y2 block (1..%d), then Y1.\n"
           "s.e. are THEORETICAL; a %.0f%% band is +/- %.4f s.e.\n"
           % (H, "" if H == 1 else "s", s, 100.0 * conf, z))

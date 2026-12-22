@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from drvec.loglik import concentrated
+from drvec.loglik import XITOL, concentrated
 from drvarma._engine import elf_c
 
 
@@ -65,7 +65,7 @@ def check(res, label, out=None):
         has("\n  residual sd:" + "".join(" %10.6f" % v for v in sd), "residual sd")
     st = res.stationary
     _lg, f1, f2, a2, ifa = elf_c(M, nn, spec.p, spec.q, st.mu, st.phi, st.theta, st.qq,
-                                 st.w, 1.0, 1.0e-3, True)
+                                 st.w, 1.0, XITOL, True)
     assert ifa == 0
     assert concentrated(M, nn, f1, f2) == res.loglik
     assert f1 / (nn * M) == res.sigma2

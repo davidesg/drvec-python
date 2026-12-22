@@ -11,9 +11,9 @@ built from the vendored sources (csrc/, tests/test_vendored.py) by setup.py.
   commands (tests/data/oracle/SOURCE), its .out, .boot, .forecast, .recursive
   and .irfboot equal the oracle's files byte for byte, after golden.sh's filter
   (the version banners and /tmp paths) -- the binary built here and the one
-  that wrote the goldens are the same program. One exception, until csrc/
-  moves to drvec C 0.14: fuf's FORECAST REPORT, which the oracle's -f files
-  carry and a 0.13 does not write (oracle.without_fuf_report).
+  that wrote the goldens are the same program (drvec C 0.14 since 2026-12-22;
+  until then csrc/ was 0.13 and its -f files were compared without fuf's
+  FORECAST REPORT, which 0.13 does not write).
 """
 import os
 import re
@@ -23,7 +23,7 @@ import subprocess
 import pytest
 
 from conftest import E1, FIXTURES, PRE, c_exact
-from oracle import golden_filter, out_text, without_fuf_report
+from oracle import golden_filter, out_text
 
 import drvec
 from drvec import c_engine
@@ -100,7 +100,7 @@ ORACLE = {
     "b40rank": (["mmpre.muskrat.pre", "mmb40.mink.pre"] + "2 0 1 -case 2 -lrtest".split(), ()),
     "rungs3": (MU + "2 0 0 -case 3 -rungs".split(), ()),
 }
-_VERSION = re.compile(r"(?i)\bdrvec 0\.1[23]\b")
+_VERSION = re.compile(r"(?i)\bdrvec 0\.1[234]\b")
 
 
 def _norm(text):
@@ -126,9 +126,4 @@ def test_the_bundled_binary_is_the_oracle(label, tmp_path):
     for ext in (".out",) + extra:
         mine = open(tmp_path / (label + ext)).read()
         theirs = out_text(label + ext)
-        if ext == ".out":
-            # the oracle's -f files carry fuf's FORECAST REPORT, drvec C
-            # 0.14's; the bundled C is 0.13 (c_engine.C_VERSION) and writes
-            # none, so e1fc, dfcmon and fcpre are compared without it
-            theirs = without_fuf_report(theirs)
         assert _norm(mine) == _norm(theirs), label + ext

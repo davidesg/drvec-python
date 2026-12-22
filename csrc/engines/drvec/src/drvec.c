@@ -118,7 +118,7 @@
  *  argument that a reader needs before running the program, and the right
  *  place for the single definition the binary is built from.                 */
 #ifndef DRVEC_VERSION
-#define DRVEC_VERSION "0.13"
+#define DRVEC_VERSION "0.14"
 #endif
 
 real macheps;
@@ -139,6 +139,8 @@ int  nser, nobs;
 real **Y2_levels = NULL;
 int    global_estwin = 0;   /* -estwin E: fit on 1..E and roll the origin (P5.2) */
 int    nobs_full     = 0;   /* observations available, before trimming             */
+int    global_forigin = 0;  /* -O g: origin of the forecast report, as an OBSERVATION
+                               of the .inp; -1 = the end of the data; 0 = not given */
 int  global_levels = 1;   /* default: .inp carries every series in LEVELS.
                              -differenced selects the legacy layout, where
                              cols 1..s arrive already differenced.            */
@@ -191,9 +193,11 @@ int global_include_mean = 0;
 int global_diag_ar = 0;
 int global_diag_ma = 0;
 int global_diag_cov = 0;
-int met = 1;          /* both EXACT ML (AS 311): 1 truncates the xi sequence at
-                         1e-3, 2 does not (xitol < 0).  BUG-47: this said
-                         "2 = approximate", and the report followed it.      */
+int met = 1;          /* AS 311: 1 = exact (default; xitol < 0, the xi
+                         sequence whole), 2 = approximate (xi truncated at
+                         1e-3), as fue's eml/aml.  The mapping was inverted
+                         from the first version and BUG-47 relabelled it;
+                         fixed 22-Dec-2026 (drvarma docs/ESTUDIO-xitol.md). */
 int global_case = 1;  /* deterministic case (Mauricio Remark 6) */
 static int case_given = 0;   /* -case was on the command line (BUG-45) */
 int global_lrtest = 0; /* if 1, perform sequential LR test for rank */
@@ -1959,7 +1963,7 @@ static int exact_hessian_se(int npar, real *x, real *dev, real **cov, int neff)
     int i, j, ifc = 0, ifault = 0;
 
     /* Allocate our own structure and fix the normalisation at the optimum. */
-    fdh_varma.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    fdh_varma.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     fdh_norm1 = fdh_norm2 = 1.0;
     vec_shootx(x, &fdh_varma, &ifault, 1, 0);
     if (ifault > 0) goto fail;
@@ -2271,8 +2275,13 @@ static real boot_normal(void)
 }
 
 /*  simulate_h0 — one sample of LEVELS under v's model, with B2 given.
- *  out is expected dimensioned (1..nobs_raw, 1..M).  Returns 0 if it worked.  */
-static int simulate_h0(struct Tvarma *v, real **B2, int r, real **out)
+ *  out is expected dimensioned (1..nobs_raw, 1..M).  Returns 0 if it worked.
+ *  dtr (1..r), or NULL: -trend's slopes.  v's W is the cast's, detrended
+ *  (W_t - d (t - tc)), so the trend is added back where the cast took it
+ *  out, with the same t and tc (vec_shootx): row t of v is row t+1 of the
+ *  levels, tc = (n + 1) / 2.                                                */
+static int simulate_h0(struct Tvarma *v, real **B2, int r, const real *dtr,
+                       real **out)
 {
     int M = nser, s = M - r, n = v->n, p = v->p, q = v->q;
     int burn = 50 + 10 * p, T = n + burn;
@@ -2317,7 +2326,7 @@ static int simulate_h0(struct Tvarma *v, real **B2, int r, real **out)
         int tb = t + burn;
         for (i = 1; i <= s; i++) out[t+1][i] = out[t][i] + wb[tb][i];
         for (j = 1; j <= r; j++) {
-            real w = wb[tb][s+j];
+            real w = wb[tb][s+j] + (dtr ? dtr[j] * (t - 0.5 * (n + 1)) : 0.0);
             for (i = 1; i <= s; i++) w -= B2[i][j] * out[t+1][i];
             out[t+1][s+j] = w;
         }
@@ -2497,6 +2506,7 @@ static int bootstrap_rank(int rr, real *x, int npar, int N, real *cv, real *pval
 {
     int M = nser, s = M - rr, i, j, b, nok = 0, ifr = 0;
     real **B2 = matrix(1, (s > 0 ? s : 1), 1, (rr > 0 ? rr : 1));
+    real *dtr = vector(1, (rr > 0 ? rr : 1));
     real **sim = matrix(1, nobs_raw, 1, M);
     real **saved = matrix(1, nobs_raw, 1, M);
     real *stat = vector(1, N);
@@ -2518,7 +2528,17 @@ static int bootstrap_rank(int rr, real *x, int npar, int N, real *cv, real *pval
     }
     /* The model under H0, recovered from the fit. */
     global_r = rr; build_y2_levels();
-    vh.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    /*  -trend: W's r slopes, the last r of the mean block (par_blocks).  The
+     *  samples carry them, so the refits -- case 4 at every rank, as on the
+     *  data -- calibrate the statistic that was computed.  At rr = 0 there
+     *  is no W and no trend.                                              */
+    for (j = 1; j <= (rr > 0 ? rr : 1); j++) dtr[j] = 0.0;
+    if (global_trend && rr > 0) {
+        int nmean, nlam, nmid, ntail;
+        par_blocks(&nmean, &nlam, &nmid, &ntail);
+        for (j = 1; j <= rr; j++) dtr[j] = x[nmean - rr + j];
+    }
+    vh.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     vec_shootx(x, &vh, &ifr, 1, 0);
     {   /* fill sigma2/logelf by evaluating: vec_shootx does not set them */
         real pi1, pi2, pi3; int ife = 0;
@@ -2537,6 +2557,7 @@ static int bootstrap_rank(int rr, real *x, int npar, int N, real *cv, real *pval
         free_vector(stat, 1, N);
         free_matrix(saved, 1, nobs_raw, 1, M);
         free_matrix(sim, 1, nobs_raw, 1, M);
+        free_vector(dtr, 1, (rr > 0 ? rr : 1));
         free_matrix(B2, 1, (s > 0 ? s : 1), 1, (rr > 0 ? rr : 1));
         global_r = save_r;
         return -1;
@@ -2549,7 +2570,7 @@ static int bootstrap_rank(int rr, real *x, int npar, int N, real *cv, real *pval
     for (b = 1; b <= N; b++) {
         int ok0 = 0, ok1 = 0;
         real l0, l1;
-        if (simulate_h0(&vh, B2, rr, sim) != 0) {
+        if (simulate_h0(&vh, B2, rr, global_trend ? dtr : NULL, sim) != 0) {
             if (boot_dump) {
                 fprintf(boot_dump, "%d,%d,simfail,\n", rr, b);
                 fflush(boot_dump);
@@ -2607,6 +2628,7 @@ static int bootstrap_rank(int rr, real *x, int npar, int N, real *cv, real *pval
     free_vector(stat, 1, N);
     free_matrix(saved, 1, nobs_raw, 1, M);
     free_matrix(sim, 1, nobs_raw, 1, M);
+    free_vector(dtr, 1, (rr > 0 ? rr : 1));
     free_matrix(B2, 1, (s > 0 ? s : 1), 1, (rr > 0 ? rr : 1));
     global_r = save_r;
     return nok;
@@ -2664,7 +2686,7 @@ static int bootstrap_ma(real *x0, int npar0, int N, real *cv, real *pval,
             B2[i][j] = global_fixb2 ? B2_fixed[i][j] : x0[idx++];
     }
     build_y2_levels();
-    vh.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    vh.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     vec_shootx(x0, &vh, &ifr, 1, 0);
     {
         real pi1, pi2, pi3; int ife = 0;
@@ -2684,7 +2706,7 @@ static int bootstrap_ma(real *x0, int npar0, int N, real *cv, real *pval,
         int ok0 = 0, ok1 = 0;
         real l0, l1;
         set_spec(k0);
-        if (simulate_h0(&vh, B2, r, sim) != 0) continue;
+        if (simulate_h0(&vh, B2, r, NULL, sim) != 0) continue;
         for (i = 1; i <= nobs_raw; i++)
             for (j = 1; j <= M; j++) rawmat[i][j] = sim[i][j];
         set_spec(k0); l0 = fit_ll(r, &ok0);
@@ -3707,7 +3729,7 @@ static int pre_univariate(struct Tusmodel *Tm, struct Tseries *Ts,
     q = pre_ma_order(Tm);
 
     uv.m = 1; uv.n = n; uv.p = p; uv.q = q;
-    uv.xitol = 1.0e-3;
+    uv.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;   /* as fue's eml */
     uv.mu    = vector(1, 1);
     uv.phi   = tensor(0, (p > 0 ? p : 1), 1, 1, 1, 1);
     uv.theta = tensor(0, (q > 0 ? q : 1), 1, 1, 1, 1);
@@ -4487,7 +4509,7 @@ static void vec_shootx(real *x, struct Tvarma *armax,
      *  this expression, and they set it AFTER this call, so they write the same
      *  value over the same value.  The golden set (tools/golden.sh) is what
      *  says so rather than this comment.                                     */
-    armax->xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    armax->xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
 
     /* [2] Allocate memory on first call ------------------------------------ */
     if (firstx) {
@@ -5096,7 +5118,7 @@ static int make_admissible(real *x, int npar)
      *  admissible -- the ladder main() always applied to -warma (BUG-35).  */
     lo = global_warma ? nmean + 1 : nmean + nlam + 1;
     hi = (prof_hold ? nmean + nlam : nmean + nlam + nmid - nsig);
-    vt.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    vt.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     vec_shootx(x, &vt, &ift, 1, 0);
     for (pass = 0; pass < 3 && res < 0; pass++) {
         real lamf = (pass == 0) ? 1.0 : (pass == 1 ? 0.5 : 0.25);
@@ -5165,7 +5187,7 @@ static int est_run(real *x, int npar, real *dev, real **cov,
     int saved_stdout = -1;
 
     *tc = 0; *iters = -1; if (text) *text = NULL;
-    v.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    v.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     vec_shootx(x, &v, &ifr, 1, 0);
     if (!quiet_mode && (tmp = tmpfile()) != NULL) {
         outputv = tmp;
@@ -5587,7 +5609,7 @@ static int fit_r0_ladder(real ***F0, real ***Th0, real **S0, real *ll0, int echo
             ok = 0;
             if (echo) fprintf(outputv, "  rung %d did not converge (ifault = %d)\n", st, ifr);
         } else {
-            v.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+            v.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
             vec_shootx(x, &v, &ifs, 1, 0);
             /*  At r = 0 Cbar = I and Hbar = 0, so Phi*_k = F_k, Theta*_k =
              *  Theta_k and Sigma* = Sigma term by term (vec_shootx [4]).     */
@@ -5787,7 +5809,7 @@ static int gate_profile_seed(real *x, int npar)
     cov2 = matrix(1, np2, 1, np2);
     for (i = 1; i <= nhead; i++) x2[i] = x[i];
     for (i = 1; i <= ntail; i++) x2[nhead + i] = x[nhead + nmid + i];
-    v2.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    v2.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     vec_shootx(x2, &v2, &ifr, 1, 0);
 
     /*  A STARTING POINT THAT IS ADMISSIBLE, AND THE LIKELIHOOD CHOOSES IT.
@@ -6181,10 +6203,19 @@ static void forecast_core(struct Tvarma *v, real **B2, int o, int H,
  *  have NOT seen the datum they are scored against, and the window gives that.
  *
  *  THE RESIDUALS.  The recursion needs the shocks up to the origin, and at
- *  origins later than E they do not exist yet.  They are obtained in ONE pass:
- *  Ybar is rebuilt over the whole sample with the parameters from 1..E and elf
- *  is called with atf = TRUE.  No information is brought forward: each origin
- *  uses only what there is up to it, and the parameters come from 1..E.       */
+ *  origins later than E they do not exist yet.  They are obtained AT EACH
+ *  ORIGIN, from the data CUT AT THAT ORIGIN: Ybar is rebuilt over 1..o with
+ *  the parameters from 1..E and elf is called with atf = TRUE.
+ *
+ *  It used to be ONE pass over the whole sample, on the belief that "no
+ *  information is brought forward".  It is: elf's residual at t is the
+ *  expectation of the shock given ALL the data it is handed, so the residual
+ *  at the origin had already seen the observations the forecast was about to
+ *  be scored against.  Changing only the LAST datum of mink-muskrat moved the
+ *  forecast from origin 45, and the RMSE came out 5 to 17 % below the one
+ *  from the cut sample -- measured against a diagonal rung that drvarma scores
+ *  honestly.  drtran and drvarma cut at each origin; so does this now.
+ *  BUG-68.  It costs one elf per origin, with the parameters held.           */
 static int rolling_eval(real *x, int E, int H)
 {
     int M = nser, r = global_r, s = M - r, i, h, o, nor = 0;
@@ -6197,7 +6228,9 @@ static int rolling_eval(real *x, int E, int H)
 
     if (E + H > nobs_full) return 1;
 
-    nobs = nobs_full;                      /* filter over the WHOLE sample    */
+    /*  The first origin, here: it is also the check that the cast and elf
+     *  work at all with these parameters, before anything is allocated.      */
+    nobs = E;                              /* the data CUT AT THE ORIGIN      */
     vec_shootx(x, &vf, &ifr, 1, 0);
     /*  THE TRUNCATION TOLERANCE, WHICH WAS MISSING.  vec_shootx fills the
      *  structure except for this field -- every site that uses it sets it, and
@@ -6208,7 +6241,7 @@ static int rolling_eval(real *x, int E, int H)
      *  this program's version number (HOMOLOGATION.md 4t), running with an
      *  undefined truncation.  Found on 2026-08-22 by running valgrind over P6's
      *  new paths.  BUG-14.                                                   */
-    vf.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    vf.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     if (ifr == 0)
         elf(vf.m, vf.n, vf.p, vf.q, vf.mu, vf.phi, vf.theta, vf.qq, vf.w,
             1.0, vf.xitol, TRUE, vf.a, &p1, &p2, &p3, &ifr);
@@ -6264,6 +6297,19 @@ static int rolling_eval(real *x, int E, int H)
     }
 
     for (o = E; o + H <= nobs_full; o++) {
+        if (o > E) {
+            /*  BUG-68: rebuild Ybar and the residuals on 1..o, and nothing
+             *  later.  The cast of the previous origin is released first.    */
+            vec_shootx(x, &vf, &ifr, 0, 1);
+            nobs = o;
+            ifr = 0;
+            vec_shootx(x, &vf, &ifr, 1, 0);
+            vf.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
+            if (ifr == 0)
+                elf(vf.m, vf.n, vf.p, vf.q, vf.mu, vf.phi, vf.theta, vf.qq, vf.w,
+                    1.0, vf.xitol, TRUE, vf.a, &p1, &p2, &p3, &ifr);
+            if (ifr > 0) continue;         /* this origin cannot be scored    */
+        }
         forecast_core(&vf, B2r, o, H, Yb, lev);
         nor++;
         for (h = 1; h <= H; h++)
@@ -6319,6 +6365,47 @@ static int rolling_eval(real *x, int E, int H)
     vec_shootx(x, &vf, &ifr, 0, 1);
     nobs = save_nobs;
     return 0;
+}
+
+
+/*  forecast_at_origin — THE ORIGIN OF THE FORECAST REPORT (-O g).
+ *
+ *  The estimation sample and the origin of the report are two independent
+ *  choices, as in drtran and drvarma: the parameters and sigma2 are the
+ *  ESTIMATION's; the report -- the .out, <base>.forecast, fuf's table with
+ *  its ERR column -- leaves from observation g.  -O -1 is the current end of
+ *  the data; with -estwin E that is the tracking mode: new observations, the
+ *  same parameters, their one-step errors and the forecast from the last
+ *  datum.
+ *
+ *  The residuals up to the origin come from elf on the data CUT AT THE
+ *  ORIGIN, with the parameters held: nothing later than the origin enters.
+ *  `o` is the row of datamat (observation g of the .inp is row g - 1, one
+ *  being consumed by the difference).                                       */
+static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf);
+static int forecast_at_origin(real *x, real sigma2_est, real **B2, int o, int H)
+{
+    struct Tvarma vf;
+    int  save_nobs = nobs, ifr = 0, rc;
+    real p1, p2, p3;
+
+    if (o < 10 || o > nobs_full) return 1;
+    nobs = o;
+    vec_shootx(x, &vf, &ifr, 1, 0);
+    vf.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
+    if (ifr == 0)
+        elf(vf.m, vf.n, vf.p, vf.q, vf.mu, vf.phi, vf.theta, vf.qq, vf.w,
+            1.0, vf.xitol, TRUE, vf.a, &p1, &p2, &p3, &ifr);
+    if (ifr > 0) {
+        vec_shootx(x, &vf, &ifr, 0, 1);
+        nobs = save_nobs;
+        return 2;
+    }
+    vf.sigma2 = sigma2_est;            /* the ESTIMATION's scale, held */
+    rc = forecast_vec(&vf, B2, H, 0.95);
+    vec_shootx(x, &vf, &ifr, 0, 1);
+    nobs = save_nobs;
+    return rc;
 }
 
 
@@ -6648,6 +6735,126 @@ static void hypothesis_block(real *x, real **cov, int **ix_lam, int **ix_B2,
     free_ivector(idx, 1, (M * M * (nf + q) + M * r + s * r) + 1);
 }
 
+/*  write_fuf_report — P6 of docs/TODO.md (atsw-gui): fuf's FORECAST REPORT.
+ *
+ *  The table fue/fuf, drtran and drvarma write (forecast_table_acii, in
+ *  engines/fuf/src/usfo.c), series by series, so the analyst reads the same
+ *  table whatever produced the forecast.  Same headers, labels, columns and
+ *  four decimals as drvarma's escalera.c, with a space always between fields
+ *  (fuf's BUG-0002).  It goes AFTER the table above, which stays: the suite
+ *  and lib/outvec read that one and the .forecast.
+ *
+ *  THE SCALE.  The variations are taken on the TRANSFORMED level,
+ *  y* = refactor * BoxCox(z) = w + det, and multiplied by 100/refactor under
+ *  a log (a percentage) or 1/refactor otherwise (the units of the series):
+ *  drvarma's convention.  The LEVEL column is z, the series' own units.
+ *
+ *  THE STANDARD DEVIATIONS, AND NO SECOND ROUTE TO THEM.  The level error at
+ *  h is e(h) = sum_{m<h} G_m eps_{n+h-m}, with G_m from level_error_map().
+ *  A variation over k periods, y*(n+h) - y*(n+h-k), has error e(h) - e(h-k)
+ *  (zero when n+h-k is observed), whose weights are G_m - G_{m-k} with
+ *  G_{<0} = 0.  So the s.d. of the period variation (k = 1) and of the annual
+ *  one (k = freq) come from the SAME G_m as the band: the lesson of BUG-10.
+ *
+ *  ERR is the one-step level error of each observation, G_0 a_t: for the Y2
+ *  block the residual itself (nabla Y2 is in levels one step ahead), for Y1
+ *  the residual of W minus B2' that of nabla Y2.
+ *
+ *  With -differenced the levels of Y2 are unknown (cumulated from zero), and
+ *  a table of levels would be invented: it is not written.                  */
+static real fuf_var_k(real ***Gs, real **Sig, int M, int i, int h, int k)
+{
+    int m, a, b;
+    real var = 0.0;
+
+    for (m = 0; m < h; m++) {
+        real w[64];
+        for (a = 1; a <= M && a < 64; a++)
+            w[a] = Gs[m][i][a] - ((k > 0 && m - k >= 0) ? Gs[m - k][i][a] : 0.0);
+        for (a = 1; a <= M && a < 64; a++)
+            for (b = 1; b <= M && b < 64; b++) var += w[a] * Sig[a][b] * w[b];
+    }
+    return var > 0.0 ? sqrt(var) : 0.0;
+}
+
+static void write_fuf_report(struct Tvarma *v, real **B2, int H, int raw_origin,
+                             real **lev, real **SE, real ***Gs, real **Sig)
+{
+    int M = v->m, r = global_r, s = M - r, n = v->n, f = data_freq;
+    int i, k, t, h, per, sub;
+    int lag = global_levels ? 1 : 0;   /* raw obs t is datamat row t - lag  */
+
+    if (!global_levels) {
+        fprintf(outputv, "\n  (no FORECAST REPORT: with -differenced the levels of "
+                         "the Y2 block are unknown)\n");
+        return;
+    }
+    if (M >= 64) return;
+
+    for (i = 1; i <= M; i++) {
+        real lam = bt_on ? bt_lam[i] : 1.0, rf = bt_on ? bt_refac[i] : 1.0;
+        real vs  = (fabs(lam) < 1.0e-8 ? 100.0 : 1.0) / rf;
+#define YSTAR(tt, ww) ((ww) + ((bt_on && (tt) >= 1 && (tt) <= bt_T) ? bt_det[i][tt] : 0.0))
+
+        ObsToDate(data_start_year, data_start_sub, raw_origin, f, &per, &sub);
+        fprintf(outputv, "\nFORECAST REPORT: \n");
+        fprintf(outputv, "VARIABLE NAME: %s\n", series_names ? series_names[i] : "y");
+        if (f > 1) fprintf(outputv, "FORECAST ORIGIN : %2d/%4d\n", sub, per);
+        else       fprintf(outputv, "FORECAST ORIGIN : %4d\n", per);
+        fprintf(outputv, "LEAD TIME FOR FORECASTING: %d\n\n", H);
+        fprintf(outputv, " +----------------------------------------------------------------------------+\n");
+        fprintf(outputv, " |       |       LEVEL        |              VARIATION              |         |\n");
+        fprintf(outputv, " | DATE  +--------------------+-------------------------------------+   ERR   |\n");
+        fprintf(outputv, " |       |   VALUE   |  STD   | QUARTER |  STD   | ANNUAL  |  STD   |         |\n");
+        fprintf(outputv, " |       |           |        | /MONTH  |        |         |        |         |\n");
+        fprintf(outputv, " +----------------------------------------------------------------------------+\n");
+
+        /* the last H+1 observations */
+        for (t = raw_origin - H; t <= raw_origin; t++) {
+            int tw = t - lag;                       /* its datamat row       */
+            if (t < 1) continue;
+            ObsToDate(data_start_year, data_start_sub, t, f, &per, &sub);
+            if (f > 1) fprintf(outputv, "  %2d/%4d", sub, per);
+            else       fprintf(outputv, "     %4d", per);
+            fprintf(outputv, " %11.4f %8s", bt_level(i, t, rawmat[t][i]), "-");
+            if (t - 1 >= 1)
+                fprintf(outputv, " %9.4f %8s", vs * (YSTAR(t, rawmat[t][i])
+                                   - YSTAR(t - 1, rawmat[t - 1][i])), "-");
+            else fprintf(outputv, " %9s %8s", "-", "-");
+            if (f > 1 && t - f >= 1)
+                fprintf(outputv, " %9.4f %8s", vs * (YSTAR(t, rawmat[t][i])
+                                   - YSTAR(t - f, rawmat[t - f][i])), "-");
+            else fprintf(outputv, " %9s %8s", "-", "-");
+            if (tw >= 1 && tw <= n) {
+                real e = v->a[tw][i];
+                if (i > s)
+                    for (k = 1; k <= s; k++) e -= B2[k][i - s] * v->a[tw][k];
+                fprintf(outputv, " %9.4f\n", vs * e);
+            } else fprintf(outputv, " %9s\n", "-");
+        }
+        /* the H forecasts: y*(n+h) - y*(n+h-k), observed when h <= k */
+        for (h = 1; h <= H; h++) {
+            int tr = raw_origin + h;
+            real yh = YSTAR(tr, lev[h][i]), y1, yf = 0.0;
+            y1 = (h > 1) ? YSTAR(tr - 1, lev[h - 1][i]) : YSTAR(raw_origin, rawmat[raw_origin][i]);
+            if (f > 1)
+                yf = (h > f) ? YSTAR(tr - f, lev[h - f][i])
+                   : (tr - f >= 1 ? YSTAR(tr - f, rawmat[tr - f][i]) : yh);
+            ObsToDate(data_start_year, data_start_sub, tr, f, &per, &sub);
+            if (f > 1) fprintf(outputv, "  %2d/%4d", sub, per);
+            else       fprintf(outputv, "     %4d", per);
+            fprintf(outputv, " %11.4f %8.4f", bt_level(i, tr, lev[h][i]), vs * SE[h][i]);
+            fprintf(outputv, " %9.4f %8.4f", vs * (yh - y1), vs * fuf_var_k(Gs, Sig, M, i, h, 1));
+            if (f > 1)
+                fprintf(outputv, " %9.4f %8.4f", vs * (yh - yf), vs * fuf_var_k(Gs, Sig, M, i, h, f));
+            else fprintf(outputv, " %9s %8s", "-", "-");
+            fprintf(outputv, " %9s\n", "-");
+        }
+        fprintf(outputv, " +----------------------------------------------------------------------------+\n");
+#undef YSTAR
+    }
+}
+
 /*  forecast_vec — H steps from the end of the sample, in levels.
  *  Returns 0 if it worked.  The columns are the .inp's: Y2 (1..s), Y1
  *  (s+1..M).                                                                 */
@@ -6655,7 +6862,7 @@ static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf)
 {
     int M = v->m, r = global_r, s = M - r, n = v->n, p = v->p, q = v->q;
     int h, i, j, k, l;
-    real ***Psi, **Csum, **G, **Sig, **Var, **Yb, **lev, **SE;
+    real ***Psi, ***Gs, **Csum, **G, **Sig, **Var, **Yb, **lev, **SE;
     real z;
     /*  The RAW index of the origin: with the series in levels, row t of
      *  datamat is row t+1 of the .inp (one observation is consumed by
@@ -6666,6 +6873,7 @@ static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf)
     if (!Y2_levels) return 1;
 
     Psi  = tensor(0, H, 1, M, 1, M);
+    Gs   = tensor(0, H, 1, M, 1, M);    /* G_m kept, for fuf's report        */
     Csum = matrix(1, M, 1, M);
     G    = matrix(1, M, 1, M);
     Sig  = matrix(1, M, 1, M);
@@ -6714,9 +6922,14 @@ static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf)
             }
         fprintf(outputv,
             "\n  one-step self-check: max |Ybar_t - a_t - pred(t|t-1)| = %.3e "
-            "over %d obs\n"
-            "  (the residue is the xi truncation, of order xitol = %.0e)\n",
-            worst, n - t0 + 1, fabs(v->xitol));
+            "over %d obs\n", worst, n - t0 + 1);
+        if (v->xitol > 0.0)     /* -m 2: elf truncated the xi sequence */
+            fprintf(outputv,
+                "  (the residue is the xi truncation, of order xitol = %.0e)\n",
+                v->xitol);
+        else
+            fprintf(outputv,
+                "  (the exact likelihood: the residue is rounding)\n");
     }
 
     /*  [3] The bands, through the map of [4] above and by no other route.    */
@@ -6746,6 +6959,8 @@ static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf)
         for (i = 1; i <= M; i++)
             for (j = 1; j <= M; j++) Csum[i][j] += Psi[m][i][j];
         level_error_map(Csum, Psi[m], B2, M, r, G);
+        for (i = 1; i <= M; i++)
+            for (j = 1; j <= M; j++) Gs[m][i][j] = G[i][j];
         for (i = 1; i <= M; i++)
             for (j = 1; j <= M; j++) {
                 real acc = 0.0;
@@ -6822,6 +7037,8 @@ static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf)
                      "nabla Y2 block,\n    because the two are tied by the "
                      "cointegrating relation\n");
 
+    write_fuf_report(v, B2, H, raw_origin, lev, SE, Gs, Sig);
+
     if (!quiet_mode)
         printf("Forecast: %d steps written to the .out\n", H);
 
@@ -6832,6 +7049,7 @@ static int forecast_vec(struct Tvarma *v, real **B2, int H, real conf)
     free_matrix(Sig, 1, M, 1, M);
     free_matrix(G, 1, M, 1, M);
     free_matrix(Csum, 1, M, 1, M);
+    free_tensor(Gs, 0, H, 1, M, 1, M);
     free_tensor(Psi, 0, H, 1, M, 1, M);
     return 0;
 }
@@ -7725,7 +7943,7 @@ static int model_at(real *x, struct Tvarma *v)
 {
     int ifs = 0, ife = 0;
     real pi1, pi2, pi3;
-    v->xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    v->xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
     vec_shootx(x, v, &ifs, 1, 0);
     if (ifs != 0) return 0;
     elf(v->m, v->n, v->p, v->q, v->mu, v->phi, v->theta, v->qq, v->w, 1.0,
@@ -7769,7 +7987,7 @@ static void irf_bootstrap(real *x, int npar, int K, int N)
         struct Tvarma vr;
         int good = 0;
 
-        if (simulate_h0(&vh, B2, r, sim) == 0) {
+        if (simulate_h0(&vh, B2, r, NULL, sim) == 0) {
             for (i = 1; i <= nobs_raw; i++)
                 for (j = 1; j <= M; j++) rawmat[i][j] = sim[i][j];
             build_y2_levels();
@@ -9213,7 +9431,14 @@ static void report_fit(real *x, real *dev, real **cov, int npar,
 
         /*  P5 — the forecast, here: it is the last place where B2m is still
          *  alive and where the fit is already made and diagnosed.            */
-        if (global_fcast > 0) forecast_vec(vp, B2m, global_fcast, 0.95);
+        if (global_fcast > 0 && global_forigin != 0) {
+            /*  -O g counts observations of the .inp; row g - 1 of datamat.  */
+            int o = (global_forigin < 0) ? nobs_full : global_forigin - 1;
+            if (forecast_at_origin(x, vp->sigma2, B2m, o, global_fcast) != 0)
+                fprintf(outputv, "\n(-O %d: no forecast from that origin; it must be "
+                                 "inside 11..%d)\n", global_forigin, nobs_full + 1);
+        }
+        else if (global_fcast > 0) forecast_vec(vp, B2m, global_fcast, 0.95);
         if (global_estwin > 0) {
             if (global_fcast < 1)
                 fprintf(outputv, "\n(-estwin needs a horizon: give -f H)\n");
@@ -9305,7 +9530,7 @@ static int run_rungs(void)
             np = calc_nparametrs();
             xr = vector(1, np); devr = vector(1, np);
             covr = matrix(1, np, 1, np);
-            vr.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+            vr.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
             if (have_below) pack_r0(xr, Fc, Tc, Sc, muc);
             else            init_guess(xr, np);
             {
@@ -9430,7 +9655,7 @@ static int run_specs(void)
             np = calc_nparametrs();
             xs = vector(1, np); devs = vector(1, np);
             covs = matrix(1, np, 1, np);
-            vs.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+            vs.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
             init_guess(xs, np);
             if (global_warma) {
                 /*  the same admissible shrinkage the normal route uses         */
@@ -9618,7 +9843,7 @@ static int run_ma_ar_test(void)
         build_y2_levels();
         np0 = calc_nparametrs();
         x0 = vector(1, np0); dev0 = vector(1, np0); cov0 = matrix(1, np0, 1, np0);
-        v0.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+        v0.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
         init_guess(x0, np0);
         /*  P12: the search makes the start admissible first -- the ladder this
          *  fit lacked (BUG-35) -- and keeps the best of its starts.          */
@@ -9842,7 +10067,7 @@ static int run_lrtest(void)
             bnd[rr]  = 0;
             if (ok && global_q > 0) {
                 struct Tvarma vb; int ifb = 0; real mm = 1.0e12;
-                vb.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+                vb.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
                 vec_shootx(xr, &vb, &ifb, 1, 0);
                 if (ifb == 0) report_operator_roots("", vb.theta, vb.m, vb.q, &mm, 1);
                 vec_shootx(xr, &vb, &ifb, 0, 1);
@@ -9979,6 +10204,12 @@ static int run_lrtest(void)
                 "  legitimate question and a different one; its distribution is\n"
                 "  not the tabulated Johansen one.  For the usual rank test, drop\n"
                 "  the restriction.\n");
+        if (global_trend)
+            fprintf(outputv,
+                "  NOTE: -trend is case 4, a trend restricted to the cointegrating\n"
+                "  space (Johansen 1995, ch. 6): each rank r >= 1 carries r slopes\n"
+                "  and rank 0 none.  No table is given for it; -bootstrap N\n"
+                "  calibrates the statistic, with samples that carry the trend.\n");
 
         /* ---- critical values by parametric bootstrap, if asked for --------- */
         if (global_boot > 0) {
@@ -10134,6 +10365,7 @@ enum opt_arg {
     A_NONE,      /* bandera                                                  */
     A_STR,       /* file or prefix, mandatory                                */
     A_INT_POS,   /* entero >= 1, obligatorio                                 */
+    A_ORIGIN,    /* an integer >= 1, or -1 (the end of the data) (-O)        */
     A_CASE,      /* 1, 2 o 3                                                 */
     A_METHOD,    /* 1 o 2                                                    */
     A_REAL,      /* real, obligatorio                                        */
@@ -10175,6 +10407,7 @@ static const struct opt_spec {
     { "-mafree",      A_NONE,     NULL   },
     { "-f",           A_INT_POS,  "H"    },
     { "-estwin",      A_INT_POS,  "E"    },
+    { "-O",           A_ORIGIN,   "g"    },
     { "-C",           A_STR,      "FILE" },
     { "-matri",       A_NONE,     NULL   },
     { "-rankadm",     A_TOL_OPT,  "[tol]"},
@@ -10247,7 +10480,7 @@ static void usage(FILE *o)
     fprintf(o, "              is then exactly the univariates\n");
     fprintf(o, "  -nodrift i : hold E[∇Y₂ᵢ] = 0 inside case 3 (repeatable)\n");
     fprintf(o, "  -trend  : case 4, a linear trend in W (restricted to beta) on top\n");
-    fprintf(o, "            of case 3 / -case pre; a single fit (no -lrtest, -f)\n\n");
+    fprintf(o, "            of case 3 / -case pre; with -lrtest, calibrated by -bootstrap (no -f)\n\n");
     fprintf(o, "Data layout (cols 1..s are the Y₂ block, cols s+1..M the Y₁ block):\n");
     fprintf(o, "  default        every series in LEVELS; ∇Y₂ is formed internally\n");
     fprintf(o, "                 (one observation is consumed)\n");
@@ -10372,6 +10605,13 @@ static void usage(FILE *o)
     fprintf(o, "                 Needs -f H.  The summary goes to the .out and the\n");
     fprintf(o, "                 per-origin errors to <file>.recursive, which is\n");
     fprintf(o, "                 what a test of equal predictive ability needs\n\n");
+    fprintf(o, "  -O g           the ORIGIN of the forecast report: observation g of\n");
+    fprintf(o, "                 the .inp, or -1 for the current end of the data.\n");
+    fprintf(o, "                 Independent of -estwin: the parameters and sigma2\n");
+    fprintf(o, "                 stay the estimation's.  With -estwin E -O -1: new\n");
+    fprintf(o, "                 observations, same parameters, forecast from the\n");
+    fprintf(o, "                 last datum (tracking).  Needs -f H.  Default: the\n");
+    fprintf(o, "                 end of the estimation sample\n\n");
     fprintf(o, "  -C FILE        write those per-origin errors to FILE instead of\n");
     fprintf(o, "                 <file>.recursive.  A redirection, not a condition\n\n");
     fprintf(o, "Every run also reports, without being asked, Wald tests of weak\n");
@@ -10485,6 +10725,13 @@ static void validate_cli(int argc, char *argv[], int first)
             if (i + 1 >= argc) bad_cli("%s needs %s", o->name, o->val);
             if (!arg_int(argv[i+1], &iv) || iv < 1)
                 bad_cli("%s needs an integer >= 1, got `%s'", o->name, argv[i+1]);
+            i++;
+            break;
+        case A_ORIGIN:
+            if (i + 1 >= argc) bad_cli("%s needs %s", o->name, o->val);
+            if (!arg_int(argv[i+1], &iv) || (iv < 1 && iv != -1))
+                bad_cli("%s needs an observation number >= 1, or -1 for the end of the data, got `%s'",
+                        o->name, argv[i+1]);
             i++;
             break;
         case A_CASE:
@@ -10716,6 +10963,14 @@ static int parse_cli(int argc, char *argv[])
             global_fcast = atoi(argv[++i]);
         else if (strcmp(argv[i], "-estwin") == 0 && i+1 < argc)
             global_estwin = atoi(argv[++i]);
+        else if (strcmp(argv[i], "-O") == 0 && i+1 < argc) {
+            global_forigin = atoi(argv[++i]);
+            if (global_forigin == 0 || global_forigin < -1) {
+                fprintf(stderr, "ERROR: -O needs an observation number, or -1 "
+                                "for the end of the data\n");
+                exit(2);
+            }
+        }
         else if (strcmp(argv[i], "-C") == 0 && i+1 < argc)
             fc_csv = argv[++i];
         else if (strcmp(argv[i], "-warma") == 0)    global_warma = 1;
@@ -10940,19 +11195,20 @@ static int parse_cli(int argc, char *argv[])
             "       -specs, -rungs, -matest, -artest and -eval (not yet).\n");
         exit(2);
     }
-    /*  -trend (case 4) builds on case 3's drifts.  The rank test would need
-     *  case 4's tables (or a bootstrap that carries the trend); the forecast
-     *  and the rolling evaluation would have to extend it; -writeinp writes
-     *  Ybar without it; -warma walks its own mean block.                   */
-    if (global_trend && (global_case != 3 || global_warma || global_lrtest
+    /*  -trend (case 4) builds on case 3's drifts.  The rank test has no
+     *  tables for it (case 3's do not apply either) and is calibrated by
+     *  -bootstrap, whose samples carry the trend (bootstrap_rank); the
+     *  forecast and the rolling evaluation would have to extend it;
+     *  -writeinp writes Ybar without it; -warma walks its own mean block.  */
+    if (global_trend && (global_case != 3 || global_warma
                          || global_specs || global_rungs || global_matest
                          || global_artest || global_eval || global_fcast > 0
                          || global_estwin > 0 || global_writeinp
                          || global_writeres)) {
         fprintf(stderr,
             "ERROR: -trend (case 4) goes on case 3's drifts (-case 3 or -case pre)\n"
-            "       for a single fit: it cannot be combined with -warma, -f,\n"
-            "       -estwin, -writeinp, -writeres or the modes -lrtest, -specs,\n"
+            "       for a single fit or the rank test: it cannot be combined with\n"
+            "       -warma, -f, -estwin, -writeinp, -writeres or the modes -specs,\n"
             "       -rungs, -matest, -artest and -eval (not yet).\n");
         exit(2);
     }
@@ -11030,6 +11286,10 @@ static int parse_cli(int argc, char *argv[])
      *  levels are cumulated from an arbitrary zero, so a LEVEL forecast of
      *  Y2 and a MAPE on it mean nothing (muskrat 1.41 for ~13.6, MAPE 107.9 %
      *  for 2.98 %).  Refused rather than printed.                          */
+    if (global_forigin != 0 && global_fcast < 1) {
+        fprintf(stderr, "ERROR: -O needs a horizon: give -f H\n");
+        exit(2);
+    }
     if (!global_levels && (global_fcast > 0 || global_estwin > 0)) {
         fprintf(stderr,
             "ERROR: -f and -estwin are incompatible with -differenced: the Y2\n"
@@ -11376,11 +11636,11 @@ int main(int argc, char *argv[])
      *  VECM into that stationary system is Mauricio (2006).  Naming the
      *  algorithm and citing it in parentheses is what a results file does; the
      *  full references are in docs/REFERENCES.md.                            */
-    fprintf(outputv, "Estimation       : %s\n", (met == 2)
+    fprintf(outputv, "Estimation       : %s\n", (met == 1)
             ? "Exact Unconditional Maximum Likelihood, Algorithm AS 311 "
-              "(Mauricio 1997), xi sequence NOT truncated (-m 2)"
-            : "Exact Unconditional Maximum Likelihood, Algorithm AS 311 "
-              "(Mauricio 1997), xi sequence truncated at 1e-3");
+              "(Mauricio 1997)"
+            : "Approximate Unconditional Maximum Likelihood, Algorithm AS 311 "
+              "(Mauricio 1997), xi sequence truncated at 1e-3 (-m 2)");
     fprintf(outputv, "Transformation   : VECM to stationary VARMA "
                      "(Mauricio 2006)\n");
     fprintf(outputv, "Deterministic    : case %d -- %s%s%s\n",
@@ -11597,7 +11857,7 @@ int main(int argc, char *argv[])
 
     struct Tvarma varma1;
     macheps = cmacheps();
-    varma1.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+    varma1.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
 
     /* With alpha = A*psi the FREE model is needed for the LR, so H(r) is
        estimated first and H1(r) afterwards.  The degrees of freedom are
@@ -11797,7 +12057,7 @@ int main(int argc, char *argv[])
         nar = nlam_ + nf_w * nser * global_r;
         ar0 = vector(1, (nar > 0 ? nar : 1));
         for (i2 = 1; i2 <= nar; i2++) ar0[i2] = x[nmean_ + i2];
-        vt.xitol = (met == 2) ? -1.0e-3 : 1.0e-3;
+        vt.xitol = (met == 1) ? -1.0e-3 : 1.0e-3;
         vec_shootx(x, &vt, &ift, 1, 0);
         for (mi = 0; mi < 6; mi++) {
             real pi1, pi2, pi3;

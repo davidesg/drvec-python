@@ -440,8 +440,8 @@ def _refusals(o):
                            "is" if len(o["unported"]) == 1 else "are",
                            "it" if len(o["unported"]) == 1 else "them"), code=2)
     if o["method"] == 2:
-        raise CliError("ERROR: -m 2 (the xi sequence not truncated) is not ported to "
-                       "drvec-py yet.", code=2)
+        raise CliError("ERROR: -m 2 (the approximate likelihood, the xi sequence truncated "
+                       "at 1e-3) is not ported to drvec-py yet.", code=2)
     for i, j in o["gzero"]:
         if i == j:
             raise CliError(f"ERROR: -gzero {i} {j}: the diagonal of Gamma is the series' own "

@@ -2,7 +2,7 @@ Program          : DRVEC 0.14
 Input Data File  : the .pre files
 Output File      : ew45o46.out
 Model            : VARMA-VECM(2,1), M = 2 series, cointegration rank r = 1
-Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997), xi sequence truncated at 1e-3
+Estimation       : Exact Unconditional Maximum Likelihood, Algorithm AS 311 (Mauricio 1997)
 Transformation   : VECM to stationary VARMA (Mauricio 2006)
 Deterministic    : case 2 -- E[nabla Y2] = 0, E[W] free
 Structure        : F free, Theta free (the default; -mafree), Sigma free
@@ -10,35 +10,34 @@ Series           : muskrat mink   (1 in the nabla Y2 block, 1 in Y1)
 Sample           : 45 observations from 1867, annual (raw 62)
 
 === The ladder below the rank: r = 0, from the gate up ===
-  rung 0  (F diag, Theta diag, Sigma diag)   logL = -19.6883870638
+  rung 0  (F diag, Theta diag, Sigma diag)   logL = -19.6936070616
 
 === Entry gate: the factorisation contract ===
 
 At r = 0 with diagonal Phi, Theta and Sigma the likelihood factorises,
 so the joint fit must equal the sum of the univariate fits exactly.
 
-  univariate 1 (p=2, q=1)   logL =     -10.3397528035
-  univariate 2 (p=2, q=1)   logL =      -9.3486342602
-                                 sum  =     -19.6883870638
-                                 joint=     -19.6883870638
-  (both sides untruncated; the fit's own logL, xi truncated at 1e-03, is -19.6883870638)
+  univariate 1 (p=2, q=1)   logL =     -10.3449728568
+  univariate 2 (p=2, q=1)   logL =      -9.3486342048
+                                 sum  =     -19.6936070616
+                                 joint=     -19.6936070616
 
-  crossing identity (joint - sum) = 4.263e-14   (tolerance 1.0e-06)   VERIFIED
-  rung 1  (F diag, Theta diag, Sigma free)   logL = -19.3288702781
-  rung 2  (F free, Theta free, Sigma free)   logL = 5.6080047752
+  crossing identity (joint - sum) = -3.553e-14   (tolerance 1.0e-06)   VERIFIED
+  rung 1  (F diag, Theta diag, Sigma free)   logL = -19.3327468893
+  rung 2  (F free, Theta free, Sigma free)   logL = 5.6080047751
 
 =============================================================
   OPTIMIZER CONVERGED after 21 iterations
-  Objective function = 0.965923342109
+  Objective function = 0.965923351300
   Convergence criterion: norm of scaled gradient <= gradtol
 =============================================================
 
 
 === -seedgate: the VEC block profiled on the rung below ===
 
-  r = 0 optimum (F, Theta, Sigma)        logL =       5.6080047752
-  admissible entry, Lambda x 0.25          logL =       4.9043422451
-  + Lambda and B2 profiled on it         logL =       5.6844353331
+  r = 0 optimum (F, Theta, Sigma)        logL =       5.6080047751
+  admissible entry, Lambda x 0.25          logL =       4.9043449206
+  + Lambda and B2 profiled on it         logL =       5.6844377946
 
   The starting point for the free fit below is that second value, not
   a conditional regression.  Holding the rung below and estimating only
@@ -52,30 +51,30 @@ so the joint fit must equal the sum of the univariate fits exactly.
           0.112386
           0.089941
     B2 (1 x 1):
-          0.030255
-    mean block (1):      11.424621
+          0.030254
+    mean block (1):      11.424615
 
-Search: 4 starting points, 4 converged; logL from 12.109959 to 17.777047.  The best is `seed'.
+Search: 4 starting points, 4 converged; logL from 11.937110 to 17.733211.  The best is `seed'.
   start        logL            stop  iters  admissible start
-  seed             17.777047     step    106  as given
-  cold             16.684162      tc3     28  as given
-  johansen         12.109959     step     47  as given
-  nested           15.814584     step      2  as given
+  seed             17.733211      tc3    153  as given
+  cold             14.587989     step     38  as given
+  johansen         11.937110     step     40  as given
+  nested           15.814757     step     12  as given
   The SPREAD is the diagnostic: on a well-behaved surface every start lands in the same place.
 
 =============================================================
-  OPTIMIZER CONVERGED after 106 iterations
-  Objective function = 0.584236499088
-  Convergence criterion: scaled distance between last two steps <= steptol
+  OPTIMIZER STOPPED after 153 iterations
+  Objective function = 0.585375936106
+  Convergence criterion: last global step failed to locate a lower point
 =============================================================
 
-Convergence      : stopped on steptol, NOT on the gradient
-  ! the step collapsed while the gradient may still be appreciable; treat the standard errors with caution
-sigma2           :    0.0418713174
-logelf           :   17.7770471467
+Convergence      : NOT a convergence: the line search failed to improve
+  ! the estimates are a stationary-ish point, not a demonstrated maximum.  See docs/CONVERGENCE.md
+sigma2           :    0.0429089205
+logelf           :   17.7332105719
 npar             : 14
-AIC              :   -0.1678687621   (-2logL + 2k, /n)
-BIC              :    0.3942040125   (-2logL + k log n, /n)
+AIC              :   -0.1659204699   (-2logL + 2k, /n)
+BIC              :    0.3961523047   (-2logL + k log n, /n)
 
 
 =============================================================
@@ -92,30 +91,30 @@ Parameter                         Estimate    Std.Error   t-stat   p-val
 ------------------------------------------------------------------------
 
 Mean of the equilibrium error (the constant restricted to the relation)
-  E[ec1]                          6.122034     1.436887    4.261  0.0000 ***
+  E[ec1]                          5.771180     0.990931    5.824  0.0000 ***
 
 Adjustment coefficients, alpha (M x r)   [negative = error-correcting]
-  D.muskrat <- ec1               -0.054387     0.206738   -0.263  0.7925  
-  D.mink <- ec1                  -1.197045     0.526076   -2.275  0.0229 *
+  D.muskrat <- ec1               -0.075693     0.053331   -1.419  0.1558  
+  D.mink <- ec1                  -1.095990     0.205192   -5.341  0.0000 ***
 
 Cointegrating vectors, beta = [I_r ; beta_2], normalised on the Y1 block
-  muskrat in ec1                 -0.362129     0.108822   -3.328  0.0009 ***
+  muskrat in ec1                 -0.388522     0.075424   -5.151  0.0000 ***
 
 Short-run dynamics, Gamma(k) on nabla Y_{t-k}
-  D.muskrat <- D.muskrat(-1)      0.694947     0.230403    3.016  0.0026 **
-  D.muskrat <- D.mink(-1)        -0.738627     0.189549   -3.897  0.0001 ***
-  D.mink <- D.muskrat(-1)        -0.867072     0.754938   -1.149  0.2507  
-  D.mink <- D.mink(-1)            0.145879     0.305487    0.478  0.6330  
+  D.muskrat <- D.muskrat(-1)      0.673291     0.064119   10.501  0.0000 ***
+  D.muskrat <- D.mink(-1)        -0.781883     0.059741  -13.088  0.0000 ***
+  D.mink <- D.muskrat(-1)        -0.683907     0.107912   -6.338  0.0000 ***
+  D.mink <- D.mink(-1)            0.052864     0.129771    0.407  0.6837  
 
 Moving average on the innovations, Theta(k)   [an MA root is ON the unit circle: s.e. not defined, see the roots below]
-  D.muskrat <- A.muskrat(-1)      0.785853            -        -       -
-  D.muskrat <- A.mink(-1)        -0.354312            -        -       -
-  D.mink <- A.muskrat(-1)        -1.078056            -        -       -
-  D.mink <- A.mink(-1)           -0.786170            -        -       -
+  D.muskrat <- A.muskrat(-1)      0.788146            -        -       -
+  D.muskrat <- A.mink(-1)        -0.408375            -        -       -
+  D.mink <- A.muskrat(-1)        -0.910954            -        -       -
+  D.mink <- A.mink(-1)           -0.792012            -        -       -
 
 Innovation covariance up to scale, Q (Sigma = sigma2 * Q, var mink = 1)
-  var muskrat                     1.023500     0.219033    4.673  0.0000 ***
-  cov muskrat, mink               0.558348     0.131265    4.254  0.0000 ***
+  var muskrat                     0.968019     0.247954    3.904  0.0001 ***
+  cov muskrat, mink               0.533892     0.126477    4.221  0.0000 ***
 ------------------------------------------------------------------------
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
   ! standard errors from the BFGS-accumulated factor; -fdhess uses the Hessian at the optimum
@@ -129,40 +128,40 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
   Theta(L) = I - Theta1 L - ... - Theta_q L^q,   Pi = alpha beta'
 
 E[W] vector:
-      6.122034
+      5.771180
 alpha matrix (M x r), rows in the .inp's order:
-     -0.054387
-     -1.197045
+     -0.075693
+     -1.095990
 Gamma(1) matrix, rows and columns in the .inp's order:
-      0.694947   -0.738627
-     -0.867072    0.145879
+      0.673291   -0.781883
+     -0.683907    0.052864
 theta(1) matrix:
-      0.785853   -0.354312
-     -1.078056   -0.786170
+      0.788146   -0.408375
+     -0.910954   -0.792012
 beta_2 matrix (s x r):
-     -0.362129
+     -0.388522
 beta matrix (M x r), rows in the .inp's order:
-     -0.362129
+     -0.388522
       1.000000
 Pi = alpha beta' matrix (M x M), the long run:
-      0.019695   -0.054387
-      0.433484   -1.197045
-  eigenvalues of Pi:  0.000000  -1.177350
+      0.029408   -0.075693
+      0.425817   -1.095990
+  eigenvalues of Pi:  0.000000  -1.066582
   ! Pi has rank r by construction: the 1 zero eigenvalue proves nothing about r (use -lrtest)
 Q matrix (lower triangle, rows and columns in the .inp's order; var mink = 1 by normalisation):
-      1.023500
-      0.558348    1.000000
+      0.968019
+      0.533892    1.000000
 Sigma = sigma2 * Q, in the .inp's order:
-      0.042855
-      0.023379    0.041871
-  |Sigma| = 0.001247840743      log|Sigma| = -6.686341
+      0.041537
+      0.022909    0.042909
+  |Sigma| = 0.001257483333      log|Sigma| = -6.678643
 P matrix (Sigma = P D P', P unit lower triangular):
       1.000000
-      0.545528    1.000000
+      0.551530    1.000000
 D vector:
-      0.042855    0.029118
+      0.041537    0.030274
   own share D_i/Sigma_ii:
-        100.0%       69.5%
+        100.0%       70.6%
   ! the ordering is the .inp's column order: another order gives another P
 
 
@@ -170,11 +169,11 @@ D vector:
   Cointegration Diagnostics
 =============================================================
 
-Rank condition (Granger): sigma_s(alpha_perp' Theta(1)) = 3.189e-01
+Rank condition (Granger): sigma_s(alpha_perp' Theta(1)) = 3.205e-01
   admissible (tolerance 0.20)
 
 Normalisation, share of the weight carried by the Y1 block:
-  relation 1: the Y1 block carries  68.5% of the weight
+  relation 1: the Y1 block carries  66.9% of the weight
 
 
 =============================================================
@@ -183,19 +182,19 @@ Normalisation, share of the weight carried by the Y1 block:
 
 Error-correction term as a whole
   H0: alpha = 0
-  Wald chi2(2) = 19.8761, p-value = 0.0000
+  Wald chi2(2) = 31.3635, p-value = 0.0000
   ! NOT A TEST: under H0, beta is unidentified (Davies).  Use -lrtest -bootstrap
 
 Weak exogeneity, one variable at a time   [H0: row i of alpha = 0, chi2(1)]
 
 muskrat (nabla Y2 block):
   H0: this variable does not adjust
-  Wald chi2(1) = 0.0692, p-value = 0.7925
+  Wald chi2(1) = 2.0144, p-value = 0.1558
   Cannot reject H0 -> muskrat is weakly exogenous for B.
 
 mink (Y1 block):
   H0: this variable does not adjust
-  Wald chi2(1) = 5.1775, p-value = 0.0229
+  Wald chi2(1) = 28.5294, p-value = 0.0000
   REJECT H0 -> mink adjusts to the disequilibrium.
 
 Exclusion from the cointegrating relations   [H0: row i of beta_2 = 0, chi2(1)]
@@ -203,7 +202,7 @@ Exclusion from the cointegrating relations   [H0: row i of beta_2 = 0, chi2(1)]
 
 muskrat:
   H0: row 1 of beta_2 = 0
-  Wald chi2(1) = 11.0737, p-value = 0.0009
+  Wald chi2(1) = 26.5349, p-value = 0.0000
   REJECT H0 -> muskrat belongs in the long-run relation.
 
 Short-run dynamics   [Gamma on nabla Y, Theta on the innovations]
@@ -212,37 +211,37 @@ Short-run dynamics   [Gamma on nabla Y, Theta on the innovations]
 
 Joint significance of the last short-run lag, Gamma(1):
   H0: Gamma(last) = 0
-  Wald chi2(4) = 540.1242, p-value = 0.0000
+  Wald chi2(4) = 390.5511, p-value = 0.0000
   REJECT H0 -> the last AR lag is significant.
 
 Joint significance of the last MA lag, Theta(1):
   H0: Theta(last) = 0
-  Wald chi2(2) = 295.6728, p-value = 0.0000
+  Wald chi2(2) = 954639370.9938, p-value = 0.0000
   REJECT H0 -> the last MA lag is significant.
 
 All cross effects jointly:
   H0: every off-diagonal coefficient of Gamma and Theta = 0
-  Wald chi2(4) = 1100.3482, p-value = 0.0000
+  Wald chi2(3) = 1348113672.6665, p-value = 0.0000
   REJECT H0 -> the cross structure earns its parameters.
 
 D.muskrat: what the others do to it:
   H0: no other variable enters the equation of D.muskrat
-  Wald chi2(2) = 102.6853, p-value = 0.0000
+  Wald chi2(2) = 881452608.3811, p-value = 0.0000
   REJECT H0 -> D.muskrat is driven by the others.
 
 D.muskrat: what it does to the others:
   H0: D.muskrat enters no other equation
-  Wald chi2(2) = 15.9057, p-value = 0.0004
+  Wald chi2(1) = 40.1656, p-value = 0.0000
   REJECT H0 -> D.muskrat drives the others.
 
 D.mink: what the others do to it:
   H0: no other variable enters the equation of D.mink
-  Wald chi2(2) = 15.9057, p-value = 0.0004
+  Wald chi2(1) = 40.1656, p-value = 0.0000
   REJECT H0 -> D.mink is driven by the others.
 
 D.mink: what it does to the others:
   H0: D.mink enters no other equation
-  Wald chi2(2) = 102.6853, p-value = 0.0000
+  Wald chi2(2) = 881452608.3811, p-value = 0.0000
   REJECT H0 -> D.mink drives the others.
 
   ! p-values from the BFGS-accumulated covariance; use -fdhess before quoting them
@@ -260,51 +259,51 @@ D.mink: what it does to the others:
 
 Shock to muskrat:
     k        muskrat           mink
-    0       0.207015       0.112933
-    1       0.142730       0.216421
-    2       0.012657       0.090063
-    3       0.010944       0.082090
-    4       0.011395      -0.011110
-    5       0.081376      -0.006858
-    6       0.128845      -0.023432
-    7       0.177887       0.016893
-    8       0.184769       0.037142
-    9       0.176213       0.069763
-   10       0.145849       0.074816
-   11       0.119819       0.075546
-   12       0.099442       0.059730
-   13       0.095672       0.046699
-   14       0.102023       0.033638
-   15       0.116263       0.030185
-   16       0.129357       0.031599
-   17       0.138242       0.038700
-   18       0.139789       0.045632
-   19       0.136015       0.051274
-   20       0.129116       0.052952
+    0       0.203805       0.112405
+    1       0.135899       0.217235
+    2      -0.004234       0.088999
+    3      -0.005180       0.078713
+    4      -0.003884      -0.009658
+    5       0.066701      -0.006285
+    6       0.114025      -0.019090
+    7       0.160698       0.017344
+    8       0.167048       0.036769
+    9       0.158266       0.064286
+   10       0.130625       0.068682
+   11       0.107221       0.068165
+   12       0.089860       0.055092
+   13       0.086866       0.044157
+   14       0.092612       0.034220
+   15       0.104384       0.031696
+   16       0.114954       0.033221
+   17       0.121744       0.038612
+   18       0.122758       0.043775
+   19       0.119701       0.047650
+   20       0.114526       0.048692
 
 Shock to mink:
     k        muskrat           mink
-    0       0.000000       0.170639
-    1      -0.074859       0.125420
-    2      -0.101779       0.001148
-    3      -0.030763      -0.039133
-    4       0.049865      -0.073076
-    5       0.135925      -0.038847
-    6       0.175239      -0.003051
-    7       0.179738       0.047698
-    8       0.146325       0.072017
-    9       0.104107       0.081758
-   10       0.065178       0.067046
-   11       0.046628       0.046651
-   12       0.047182       0.024129
-   13       0.063819       0.011932
-   14       0.084998       0.009108
-   15       0.102980       0.016275
-   16       0.111327       0.026887
-   17       0.110020       0.037271
-   18       0.101580       0.042996
-   19       0.091149       0.043714
-   20       0.082788       0.040047
+    0       0.000000       0.173994
+    1      -0.078159       0.130302
+    2      -0.108781       0.005355
+    3      -0.035309      -0.032497
+    4       0.045176      -0.064165
+    5       0.130312      -0.031322
+    6       0.168157       0.002007
+    7       0.172372       0.047291
+    8       0.141292       0.068371
+    9       0.102865       0.075972
+   10       0.068324       0.063192
+   11       0.052286       0.045975
+   12       0.053006       0.027909
+   13       0.067063       0.018444
+   14       0.084505       0.016672
+   15       0.098856       0.022361
+   16       0.105286       0.030434
+   17       0.104095       0.037941
+   18       0.097614       0.041895
+   19       0.089858       0.042186
+   20       0.083857       0.039533
 
 
 =============================================================
@@ -314,21 +313,21 @@ Shock to mink:
   gain     = lim_k G_k, the PERMANENT effect of a one-s.d. shock
   mean lag = sum k delta_k / sum delta_k, with delta_k the increment of
              the response: how long the level takes to get there
-  converged at k = 144 (largest increment 9.37e-11)
+  converged at k = 128 (largest increment 8.33e-11)
 
 Structural shock standard deviations (one-s.d. shock size):
-  muskrat      : 0.207015
-  mink         : 0.170639
+  muskrat      : 0.203805
+  mink         : 0.173994
 
 Shock to muskrat:
-  muskrat      : gain =   0.125299   mean lag =    1.29 periods
-  mink         : gain =   0.045374   mean lag =   -3.82 periods
+  muskrat      : gain =   0.111764   mean lag =    1.43 periods
+  mink         : gain =   0.043423   mean lag =   -4.24 periods
 
 Shock to mink:
-  muskrat      : gain =   0.089796   mean lag =    4.56 periods
-  mink         : gain =   0.032518   mean lag =   -0.56 periods
+  muskrat      : gain =   0.088772   mean lag =    4.87 periods
+  mink         : gain =   0.034490   mean lag =   -0.91 periods
 
-  self-check  max |beta' gain| = 1.119e-10
+  self-check  max |beta' gain| = 1.015e-10
   beta'Y_t is stationary, so no shock can move it permanently: this is
   zero by construction, and it exercises the weights, the level map and
   the orthogonalisation at once.  The gain matrix has rank M - r = 1.
@@ -344,50 +343,50 @@ Shock to mink:
 muskrat:
     h     muskrat        mink
     1      100.0%        0.0%
-    2       91.9%        8.1%
-    3       79.9%       20.1%
-    4       79.0%       21.0%
-    5       76.6%       23.4%
-    6       65.0%       35.0%
-    7       55.9%       44.1%
-    8       54.0%       46.0%
-    9       55.5%       44.5%
-   10       58.0%       42.0%
-   11       59.9%       40.1%
-   12       61.1%       38.9%
-   13       61.8%       38.2%
-   14       62.0%       38.0%
-   15       61.9%       38.1%
-   16       61.6%       38.4%
-   17       61.3%       38.7%
-   18       61.3%       38.7%
-   19       61.5%       38.5%
-   20       61.9%       38.1%
-   21       62.3%       37.7%
+    2       90.8%        9.2%
+    3       77.0%       23.0%
+    4       75.8%       24.2%
+    5       73.9%       26.1%
+    6       62.8%       37.2%
+    7       53.8%       46.2%
+    8       51.8%       48.2%
+    9       53.0%       47.0%
+   10       55.2%       44.8%
+   11       56.9%       43.1%
+   12       57.9%       42.1%
+   13       58.5%       41.5%
+   14       58.6%       41.4%
+   15       58.5%       41.5%
+   16       58.1%       41.9%
+   17       57.9%       42.1%
+   18       57.9%       42.1%
+   19       58.1%       41.9%
+   20       58.4%       41.6%
+   21       58.6%       41.4%
 
 mink:
     h     muskrat        mink
-    1       30.5%       69.5%
-    2       57.1%       42.9%
-    3       60.2%       39.8%
-    4       61.6%       38.4%
-    5       59.0%       41.0%
-    6       58.4%       41.6%
-    7       58.5%       41.5%
-    8       57.6%       42.4%
-    9       55.9%       44.1%
+    1       29.4%       70.6%
+    2       55.9%       44.1%
+    3       58.9%       41.1%
+    4       60.5%       39.5%
+    5       58.5%       41.5%
+    6       58.1%       41.9%
+    7       58.2%       41.8%
+    8       57.3%       42.7%
+    9       55.8%       44.2%
    10       54.8%       45.2%
    11       54.8%       45.2%
-   12       55.7%       44.3%
-   13       56.4%       43.6%
-   14       56.9%       43.1%
-   15       57.2%       42.8%
-   16       57.3%       42.7%
-   17       57.3%       42.7%
-   18       57.2%       42.8%
-   19       57.1%       42.9%
-   20       57.1%       42.9%
-   21       57.3%       42.7%
+   12       55.4%       44.6%
+   13       55.9%       44.1%
+   14       56.3%       43.7%
+   15       56.5%       43.5%
+   16       56.6%       43.4%
+   17       56.6%       43.4%
+   18       56.5%       43.5%
+   19       56.4%       43.6%
+   20       56.4%       43.6%
+   21       56.5%       43.5%
 
 
 =============================================================
@@ -395,53 +394,53 @@ mink:
 =============================================================
 
 Hosking's Multivariate Portmanteau Test (lag 10):
-  Q(30) = 41.8036, p-value = 0.0743
+  Q(30) = 39.8618, p-value = 0.1074
   df = m^2 s - k = 40 - 10, k = dynamic coefficients estimated
   Cannot reject H0: residuals appear white noise.
 
 Multivariate Jarque-Bera Test (normality; Lutkepohl, symmetric square root of Sigma):
-  JB(4) = 0.7348, p-value = 0.9470
-  skewness 0.4523, kurtosis 0.2826, each chi2(2)
+  JB(4) = 0.7298, p-value = 0.9476
+  skewness 0.5179, kurtosis 0.2119, each chi2(2)
   Cannot reject H0: residuals appear normal.
 =============================================================
 
   the columns: D.muskrat ec1  (ec = the innovation of beta'Y, not of the Y1 series)
-  residual sd:   0.203297   0.169976
+  residual sd:   0.200473   0.172182
   band = 2/sqrt(n) = 0.2981;  * marks |r| > band
 
 Residual cross-correlation matrices, R(k)[i][j] = corr(a_i(t), a_j(t-k)):
-  k=0     1.000*   0.224 
-          0.224    1.000*
-  k=1    -0.009   -0.117 
-         -0.062   -0.214 
-  k=2    -0.333*   0.080 
-         -0.092    0.053 
-  k=3    -0.031    0.050 
-         -0.075    0.150 
-  k=4     0.208   -0.180 
-         -0.001   -0.099 
-  k=5     0.071    0.055 
-          0.034   -0.065 
-  k=6    -0.079    0.014 
-          0.033   -0.324*
-  k=7    -0.225   -0.023 
-          0.025    0.233 
-  k=8    -0.057   -0.130 
-         -0.195   -0.180 
-  k=9     0.034    0.085 
-          0.311*  -0.138 
-  k=10    0.032    0.217 
-          0.201    0.244 
-  k=11    0.064   -0.185 
-          0.085    0.019 
+  k=0     1.000*   0.197 
+          0.197    1.000*
+  k=1    -0.004   -0.100 
+         -0.061   -0.189 
+  k=2    -0.297    0.097 
+         -0.082    0.064 
+  k=3    -0.037    0.031 
+         -0.069    0.141 
+  k=4     0.202   -0.193 
+         -0.019   -0.106 
+  k=5     0.055    0.034 
+          0.026   -0.078 
+  k=6    -0.079    0.010 
+          0.021   -0.332*
+  k=7    -0.225   -0.013 
+          0.032    0.228 
+  k=8    -0.045   -0.115 
+         -0.178   -0.168 
+  k=9     0.035    0.100 
+          0.323*  -0.138 
+  k=10    0.025    0.215 
+          0.206    0.242 
+  k=11    0.070   -0.169 
+          0.083    0.031 
 
-  Contemporaneous correlation, largest |r| at k=0: +0.224   (Sigma carries it)
-  Cross dynamics left at k >= 1: YES, largest is equation 2 against the innovation of 1 at lag 9, r = +0.311
+  Contemporaneous correlation, largest |r| at k=0: +0.197   (Sigma carries it)
+  Cross dynamics left at k >= 1: YES, largest is equation 2 against the innovation of 1 at lag 9, r = +0.323
 
 Roots of |phi(B)|=0 and |theta(B)|=0 (moduli; > 1 is stationary/invertible):
 
-  AR (Phi)          inf    1.15744    1.15744    1.38472 
-  MA (Theta)    1.00027    0.99995*
+  AR (Phi)          inf    1.18136    1.18136    1.43553 
+  MA (Theta)    1.00383    0.99995*
 
   * A root sits on the unit circle -- an MA root (modulus 0.99995).  The
     likelihood rose towards a non-invertible MA and the optimiser stopped
@@ -450,11 +449,11 @@ Roots of |phi(B)|=0 and |theta(B)|=0 (moduli; > 1 is stationary/invertible):
     that direction, and no LR that uses this fit has its usual
     distribution (BUG-49).
     The combination the model differences once too often -- the left
-    null vector u of Theta*(1), smallest singular value 2.27e-04 -- has
+    null vector u of Theta*(1), smallest singular value 3.38e-03 -- has
     weights (|u|, on Ybar = [nabla Y2 ; W]):
-      nabla muskrat        0.9779
-      W1                   0.2091
-    It lies in the nabla Y2 block (share 0.96): that combination of the
+      nabla muskrat        0.9698
+      W1                   0.2439
+    It lies in the nabla Y2 block (share 0.94): that combination of the
     common-trend series looks OVER-DIFFERENCED -- stationary in levels.
     Read it as evidence that the rank is higher than 1, or that the
     series in that block are not I(1).
@@ -468,66 +467,66 @@ Roots of |phi(B)|=0 and |theta(B)|=0 (moduli; > 1 is stationary/invertible):
 Unconditional residuals (seasonal period: 1)
 45 observations: from 1867 to 1911
 
-                  Mean:           0.014441
-Standard error of mean:           0.030306
-              Variance:           0.041330
-    Standard deviation:           0.203297
-              Skewness:           0.115946
-              Kurtosis:          -0.261764
-               Minimum:          -0.456956 at 1886 (observation  20)
-               Maximum:           0.493482 at 1873 (observation   7)
+                  Mean:           0.015715
+Standard error of mean:           0.029885
+              Variance:           0.040190
+    Standard deviation:           0.200473
+              Skewness:           0.175838
+              Kurtosis:          -0.215288
+               Minimum:          -0.442545 at 1886 (observation  20)
+               Maximum:           0.499536 at 1873 (observation   7)
 
 Standardized time series plot (original values on right-side column):
 
-                 -2        -1          0         +1        +2     
--------------+----+---------+----------+----------+---------+----+--------------
-   1   1867  |    :         : *        |          :         :    | -0.1539155161
-   2   1868  |    :         : *        |          :         :    | -0.1546356791
-   3   1869  |    :         :          |          *         :    |  0.2160596932
-   4   1870  |    :         :  *       |          :         :    | -0.1382650170
-   5   1871  |    :         :  *       |          :         :    | -0.1448214610
-   6   1872  |    :         :         *|          :         :    | -0.0022682178
-   7   1873 >|    :         :          |          :         :   *|> 0.4934818830
-   8   1874  |    :         :          |          :  *      :    |  0.2875765228
-   9   1875  |    :         :          |     *    :         :    |  0.1367362566
-  10   1876  |    :      *  :          |          :         :    | -0.2452449238
-  11   1877  |    :         :          |*         :         :    |  0.0307267551
-  12   1878  |    :         :          |    *     :         :    |  0.1131978616
-  13   1879  |    :         :          |*         :         :    |  0.0416475612
-  14   1880  |    :         :          |          :  *      :    |  0.2735806726
-  15   1881  |    :         :     *    |          :         :    | -0.0895971028
-  16   1882  |    :         : *        |          :         :    | -0.1542137714
-  17   1883  |    :         :          |       *  :         :    |  0.1611605314
-  18   1884  |    :         :          |          :        *:    |  0.4066921038
-  19   1885  |    :  *      :          |          :         :    | -0.3226469638
-  20   1886 >|*   :         :          |          :         :    |>-0.4569563864
-  21   1887  |    :         :          |   *      :         :    |  0.0849370523
-  22   1888  |    :         :          |   *      :         :    |  0.0832365265
-  23   1889  |    :         :        * |          :         :    | -0.0189106549
-  24   1890  |    :         :   *      |          :         :    | -0.1141207713
-  25   1891  |    :         :        * |          :         :    | -0.0314401809
-  26   1892  |    :         :          |          :     *   :    |  0.3490060261
-  27   1893  |    :         :       *  |          :         :    | -0.0435477496
-  28   1894  |    :         :          |          :  *      :    |  0.2851729252
-  29   1895  |    :         :          |    *     :         :    |  0.1166560988
-  30   1896  |    :         :    *     |          :         :    | -0.0941420581
-  31   1897  |    :         :          |      *   :         :    |  0.1425116917
-  32   1898  |    :         :        * |          :         :    | -0.0251078021
-  33   1899  |    :         :          |*         :         :    |  0.0307636151
-  34   1900  |    :         :          |    *     :         :    |  0.1038397013
-  35   1901  |    :         :     *    |          :         :    | -0.0902697303
-  36   1902  |    :    *    :          |          :         :    | -0.2987140785
-  37   1903  |    :         :          |          :   *     :    |  0.3083177607
-  38   1904  |    :         :  *       |          :         :    | -0.1339135180
-  39   1905  |    :   *     :          |          :         :    | -0.3044026188
-  40   1906  |    :         :      *   |          :         :    | -0.0592823681
-  41   1907  |    :         :          |      *   :         :    |  0.1480129674
-  42   1908  |    :         :     *    |          :         :    | -0.0819342080
-  43   1909  |    :         :          |  *       :         :    |  0.0754199915
-  44   1910  |    :       * :          |          :         :    | -0.2281149516
-  45   1911  |    :         :          |      *   :         :    |  0.1475618382
--------------+----+---------+----------+----------+---------+----+--------------
-                 -2        -1          0         +1        +2     
+                 -2         -1         0        +1         +2     
+-------------+----+----------+---------+---------+----------+----+--------------
+   1   1867  |    :          : *       |         :          :    | -0.1464423755
+   2   1868  |    :          :*        |         :          :    | -0.1535494053
+   3   1869  |    :          :         |         :*         :    |  0.2277246267
+   4   1870  |    :          :  *      |         :          :    | -0.1241669880
+   5   1871  |    :          :  *      |         :          :    | -0.1184177854
+   6   1872  |    :          :         *         :          :    |  0.0088638577
+   7   1873 >|    :          :         |         :          :   *|> 0.4995364299
+   8   1874  |    :          :         |         :   *      :    |  0.2885645972
+   9   1875  |    :          :         |      *  :          :    |  0.1488394771
+  10   1876  |    :       *  :         |         :          :    | -0.2454155066
+  11   1877  |    :          :         *         :          :    |  0.0223824597
+  12   1878  |    :          :         |   *     :          :    |  0.0881661469
+  13   1879  |    :          :         |*        :          :    |  0.0376979184
+  14   1880  |    :          :         |         :  *       :    |  0.2684074632
+  15   1881  |    :          :    *    |         :          :    | -0.0882599953
+  16   1882  |    :          : *       |         :          :    | -0.1452961890
+  17   1883  |    :          :         |      *  :          :    |  0.1487319996
+  18   1884  |    :          :         |         :         *:    |  0.4061179830
+  19   1885  |    :   *      :         |         :          :    | -0.3164640298
+  20   1886 >| *  :          :         |         :          :    |>-0.4425448828
+  21   1887  |    :          :         | *       :          :    |  0.0594134762
+  22   1888  |    :          :         |  *      :          :    |  0.0677150892
+  23   1889  |    :          :       * |         :          :    | -0.0159858594
+  24   1890  |    :          :  *      |         :          :    | -0.1111418312
+  25   1891  |    :          :       * |         :          :    | -0.0253604295
+  26   1892  |    :          :         |         :      *   :    |  0.3484430227
+  27   1893  |    :          :      *  |         :          :    | -0.0409869253
+  28   1894  |    :          :         |         :   *      :    |  0.2886894765
+  29   1895  |    :          :         |    *    :          :    |  0.1133391021
+  30   1896  |    :          :    *    |         :          :    | -0.0842381700
+  31   1897  |    :          :         |     *   :          :    |  0.1319975527
+  32   1898  |    :          :       * |         :          :    | -0.0196716010
+  33   1899  |    :          :         |*        :          :    |  0.0432791541
+  34   1900  |    :          :         |    *    :          :    |  0.1195342370
+  35   1901  |    :          :    *    |         :          :    | -0.0760736093
+  36   1902  |    :     *    :         |         :          :    | -0.2783640906
+  37   1903  |    :          :         |         :    *     :    |  0.3105718669
+  38   1904  |    :          :*        |         :          :    | -0.1489818971
+  39   1905  |    :    *     :         |         :          :    | -0.2987023769
+  40   1906  |    :          :    *    |         :          :    | -0.0853881655
+  41   1907  |    :          :         |     *   :          :    |  0.1287546367
+  42   1908  |    :          :   *     |         :          :    | -0.0946696654
+  43   1909  |    :          :         |  *      :          :    |  0.0782531114
+  44   1910  |    :        * :         |         :          :    | -0.2212991664
+  45   1911  |    :          :         |      *  :          :    |  0.1535575275
+-------------+----+----------+---------+---------+----------+----+--------------
+                 -2         -1         0        +1         +2     
 
                  +------------------------------------------+
                  |       Table of standardized values       |
@@ -536,8 +535,8 @@ Standardized time series plot (original values on right-side column):
                  |                                          |
                  | Observation    Date   Standardized value |
                  |                                          |
-                 |      7         1873          2.36        |
-                 |     20         1886         -2.32        |
+                 |      7         1873          2.41        |
+                 |     20         1886         -2.29        |
                  +------------------------------------------+
 
 Standardized time series histogram:
@@ -548,15 +547,15 @@ Standardized time series histogram:
         |                        ....                                    |
         |                        ....                                    |
         |                        ....      8                             |
-        |                        ....  7 .... 7                          |
+        |                        ....  7 ....                            |
+        |                        ............                            |
+        |                        ............  6                         |
         |                        ................                        |
-        |                        ................                        |
-        |                        ................                        |
-        |                        ................                        |
-        |                        ................  4                     |
+        |                        ................  5                     |
         |                        ....................                    |
-        |                  3     ....................                    |
-        |                ....  2 .................... 2                  |
+        |                        ....................                    |
+        |                      3 ....................                    |
+        |                  2 ........................ 2                  |
         |                ................................                |
         |              1 ................................ 1              |
         |            ........................................            |
@@ -564,22 +563,22 @@ Standardized time series histogram:
         +---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+
        -4      -3      -2      -1       0      +1      +2      +3      +4
 
-              13 values outside (-1,+1): 28.89 % (31.74 % expected)
+              14 values outside (-1,+1): 31.11 % (31.74 % expected)
                2 values outside (-2,+2):  4.44 % ( 4.56 % expected)
 
 Autocorrelation function (acf bands =  0.298):
 
             -1                         0                         1  L-B Q  DF
 -------------+-------------------------+-------------------------+--------------
-   1  -0.009 |                  :      |      :                  | 
-   2  -0.333 |                 ********|      :                  | 
-   3  -0.031 |                  :     *|      :                  | 
-   4   0.208 |                  :      |***** :                  | 
-   5   0.071 |                  :      |**    :                  | 
+   1  -0.004 |                  :      |      :                  | 
+   2  -0.297 |                  *******|      :                  | 
+   3  -0.037 |                  :     *|      :                  | 
+   4   0.202 |                  :      |***** :                  | 
+   5   0.055 |                  :      |*     :                  | 
    6  -0.079 |                  :    **|      :                  | 
    7  -0.225 |                  :******|      :                  | 
-   8  -0.057 |                  :     *|      :                  | 
-   9   0.034 |                  :      |*     :                  |  11.41   7
+   8  -0.045 |                  :     *|      :                  | 
+   9   0.035 |                  :      |*     :                  |  10.01   7
 -------------+-------------------------+-------------------------+--------------
             -1                         0                         1  L-B Q  DF
 
@@ -587,15 +586,15 @@ Partial autocorrelation function (pacf bands =  0.298):
 
             -1                         0                         1
 -------------+-------------------------+-------------------------+--------------
-   1  -0.009 |                  :      |      :                  | 
-   2  -0.333 |                 ********|      :                  | 
+   1  -0.004 |                  :      |      :                  | 
+   2  -0.297 |                  *******|      :                  | 
    3  -0.043 |                  :     *|      :                  | 
-   4   0.109 |                  :      |***   :                  | 
-   5   0.062 |                  :      |**    :                  | 
-   6   0.024 |                  :      |*     :                  | 
-   7  -0.203 |                  : *****|      :                  | 
-   8  -0.125 |                  :   ***|      :                  | 
-   9  -0.136 |                  :   ***|      :                  | 
+   4   0.124 |                  :      |***   :                  | 
+   5   0.040 |                  :      |*     :                  | 
+   6   0.011 |                  :      |      :                  | 
+   7  -0.212 |                  : *****|      :                  | 
+   8  -0.108 |                  :   ***|      :                  | 
+   9  -0.109 |                  :   ***|      :                  | 
 -------------+-------------------------+-------------------------+--------------
             -1                         0                         1
 
@@ -604,66 +603,66 @@ Partial autocorrelation function (pacf bands =  0.298):
 Unconditional residuals (seasonal period: 1)
 45 observations: from 1867 to 1911
 
-                  Mean:           0.006241
-Standard error of mean:           0.025339
-              Variance:           0.028892
-    Standard deviation:           0.169976
-              Skewness:           0.145856
-              Kurtosis:          -0.181328
-               Minimum:          -0.314202 at 1910 (observation  44)
-               Maximum:           0.464486 at 1901 (observation  35)
+                  Mean:           0.008182
+Standard error of mean:           0.025667
+              Variance:           0.029647
+    Standard deviation:           0.172182
+              Skewness:           0.125722
+              Kurtosis:          -0.187108
+               Minimum:          -0.309697 at 1895 (observation  29)
+               Maximum:           0.473715 at 1901 (observation  35)
 
 Standardized time series plot (original values on right-side column):
 
-                   -2        -1        0       +1        +2       
--------------+------+---------+--------+--------+---------+------+--------------
-   1   1867  |      :         *        |        :         :      | -0.1542215292
-   2   1868  |      :         :        | *      :         :      |  0.0340467666
-   3   1869  |      :      *  :        |        :         :      | -0.2221138023
-   4   1870  |      :         :        |*       :         :      |  0.0222754606
-   5   1871  |      :         :        |   *    :         :      |  0.0874501813
-   6   1872  |      :         :        |  *     :         :      |  0.0683838355
-   7   1873  |      :         :      * |        :         :      | -0.0322568574
-   8   1874  |      :         :        *        :         :      | -0.0003290581
-   9   1875  |      :         :        |*       :         :      |  0.0160530542
-  10   1876  |      :         :  *     |        :         :      | -0.1013771606
-  11   1877  |      :         :        |*       :         :      |  0.0283259083
-  12   1878  |      :         :        |        :      *  :      |  0.2929261899
-  13   1879  |      :         :    *   |        :         :      | -0.0675047887
-  14   1880  |      :         :        |        :  *      :      |  0.2350774202
-  15   1881  |      :         :  *     |        :         :      | -0.1099020621
-  16   1882  |      :         :        |        *         :      |  0.1733995289
-  17   1883  |      :         :        |    *   :         :      |  0.0976938151
-  18   1884  |      :         :        |        :*        :      |  0.1906547981
-  19   1885  |      :         :        | *      :         :      |  0.0464503933
-  20   1886  |      :  *      :        |        :         :      | -0.2860178373
-  21   1887  |      :         :        |        :*        :      |  0.1848092707
-  22   1888  |      :         :   *    |        :         :      | -0.0933866594
-  23   1889  |      :         :      * |        :         :      | -0.0349417067
-  24   1890  |      :         :        |  *     :         :      |  0.0665167794
-  25   1891  |      :         :        |        *         :      |  0.1677532660
-  26   1892  |      :         :       *|        :         :      | -0.0098950261
-  27   1893  |      :         :        | *      :         :      |  0.0449902391
-  28   1894  |      :         :        |        :     *   :      |  0.2761276252
-  29   1895  |      :  *      :        |        :         :      | -0.2905136236
-  30   1896  |      :       * :        |        :         :      | -0.2041060843
-  31   1897  |      :         *        |        :         :      | -0.1561983298
-  32   1898  |      :         :      * |        :         :      | -0.0295528392
-  33   1899  |      :    *    :        |        :         :      | -0.2471087693
-  34   1900  |      :      *  :        |        :         :      | -0.2179556570
-  35   1901 >|      :         :        |        :         :     *|> 0.4644864794
-  36   1902  |      :        *:        |        :         :      | -0.1836323904
-  37   1903  |      :         :        |        *         :      |  0.1802315306
-  38   1904  |      :         :        |        : *       :      |  0.2014847158
-  39   1905  |      :         :        *        :         :      |  0.0040389315
-  40   1906  |      :         :        |  *     :         :      |  0.0594144906
-  41   1907  |      :         *        |        :         :      | -0.1531840121
-  42   1908  |      :         :        |   *    :         :      |  0.0794914710
-  43   1909  |      :         :        |     *  :         :      |  0.1089009079
-  44   1910  |      : *       :        |        :         :      | -0.3142020379
-  45   1911  |      :         :        |  *     :         :      |  0.0582759017
--------------+------+---------+--------+--------+---------+------+--------------
-                   -2        -1        0       +1        +2       
+                    -2       -1        0       +1       +2        
+-------------+-------+--------+--------+--------+--------+-------+--------------
+   1   1867  |       :        *        |        :        :       | -0.1551706012
+   2   1868  |       :        :        |*       :        :       |  0.0262765488
+   3   1869  |       :    *   :        |        :        :       | -0.2326287937
+   4   1870  |       :        :        |*       :        :       |  0.0318835589
+   5   1871  |       :        :        |    *   :        :       |  0.1053416562
+   6   1872  |       :        :        |   *    :        :       |  0.0913224090
+   7   1873  |       :        :      * |        :        :       | -0.0249596892
+   8   1874  |       :        :        *        :        :       |  0.0068571416
+   9   1875  |       :        :        |*       :        :       |  0.0191140176
+  10   1876  |       :        :   *    |        :        :       | -0.0899161149
+  11   1877  |       :        :        |*       :        :       |  0.0346575095
+  12   1878  |       :        :        |        :      * :       |  0.2993731518
+  13   1879  |       :        :    *   |        :        :       | -0.0646981097
+  14   1880  |       :        :        |        :  *     :       |  0.2372803782
+  15   1881  |       :        :  *     |        :        :       | -0.1098204146
+  16   1882  |       :        :        |        *        :       |  0.1841811178
+  17   1883  |       :        :        |    *   :        :       |  0.0935761717
+  18   1884  |       :        :        |        *        :       |  0.1804212072
+  19   1885  |       :        :        | *      :        :       |  0.0390493809
+  20   1886  |       : *      :        |        :        :       | -0.2805140089
+  21   1887  |       :        :        |        *        :       |  0.1802622475
+  22   1888  |       :        :  *     |        :        :       | -0.0943712965
+  23   1889  |       :        :      * |        :        :       | -0.0314300855
+  24   1890  |       :        :        |   *    :        :       |  0.0808805588
+  25   1891  |       :        :        |        *        :       |  0.1803250929
+  26   1892  |       :        :       *|        :        :       | -0.0059402541
+  27   1893  |       :        :        | *      :        :       |  0.0469637578
+  28   1894  |       :        :        |        :    *   :       |  0.2717686948
+  29   1895  |       :*       :        |        :        :       | -0.3096969262
+  30   1896  |       :     *  :        |        :        :       | -0.2127330927
+  31   1897  |       :       *:        |        :        :       | -0.1733331156
+  32   1898  |       :        :      * |        :        :       | -0.0341135661
+  33   1899  |       :   *    :        |        :        :       | -0.2520311660
+  34   1900  |       :     *  :        |        :        :       | -0.2140078727
+  35   1901 >|       :        :        |        :        :      *|> 0.4737147435
+  36   1902  |       :       *:        |        :        :       | -0.1687258258
+  37   1903  |       :        :        |        *        :       |  0.1796354271
+  38   1904  |       :        :        |        :*       :       |  0.2020284352
+  39   1905  |       :        :        *        :        :       |  0.0052420781
+  40   1906  |       :        :        |  *     :        :       |  0.0574275604
+  41   1907  |       :        *        |        :        :       | -0.1631273264
+  42   1908  |       :        :        |   *    :        :       |  0.0820049398
+  43   1909  |       :        :        |    *   :        :       |  0.1096852054
+  44   1910  |       :*       :        |        :        :       | -0.3021377419
+  45   1911  |       :        :        |  *     :        :       |  0.0682615949
+-------------+-------+--------+--------+--------+--------+-------+--------------
+                    -2       -1        0       +1       +2        
 
                  +------------------------------------------+
                  |       Table of standardized values       |
@@ -687,11 +686,11 @@ Standardized time series histogram:
         |                                ....                            |
         |                              7 ....                            |
         |                            ........                            |
-        |                          6 ........                            |
-        |                      5 ............     5                      |
-        |                    ................  4 ....                    |
-        |                    ........................                    |
-        |                  3 ........................                    |
+        |                            ........                            |
+        |                      5  5  ........5                           |
+        |                  4 .................... 4                      |
+        |                ............................                    |
+        |                ............................                    |
         |                ............................  2                 |
         |                ................................      1         |
         |                ................................    ....        |
@@ -706,15 +705,15 @@ Autocorrelation function (acf bands =  0.298):
 
             -1                         0                         1  L-B Q  DF
 -------------+-------------------------+-------------------------+--------------
-   1  -0.214 |                  : *****|      :                  | 
-   2   0.053 |                  :      |*     :                  | 
-   3   0.150 |                  :      |****  :                  | 
-   4  -0.099 |                  :    **|      :                  | 
-   5  -0.065 |                  :    **|      :                  | 
-   6  -0.324 |                 ********|      :                  | 
-   7   0.233 |                  :      |******:                  | 
-   8  -0.180 |                  :  ****|      :                  | 
-   9  -0.138 |                  :   ***|      :                  |  15.88   7
+   1  -0.189 |                  : *****|      :                  | 
+   2   0.064 |                  :      |**    :                  | 
+   3   0.141 |                  :      |****  :                  | 
+   4  -0.106 |                  :   ***|      :                  | 
+   5  -0.078 |                  :    **|      :                  | 
+   6  -0.332 |                 ********|      :                  | 
+   7   0.228 |                  :      |******:                  | 
+   8  -0.168 |                  :  ****|      :                  | 
+   9  -0.138 |                  :   ***|      :                  |  15.40   7
 -------------+-------------------------+-------------------------+--------------
             -1                         0                         1  L-B Q  DF
 
@@ -722,15 +721,15 @@ Partial autocorrelation function (pacf bands =  0.298):
 
             -1                         0                         1
 -------------+-------------------------+-------------------------+--------------
-   1  -0.214 |                  : *****|      :                  | 
-   2   0.008 |                  :      |      :                  | 
-   3   0.171 |                  :      |****  :                  | 
-   4  -0.036 |                  :     *|      :                  | 
-   5  -0.118 |                  :   ***|      :                  | 
+   1  -0.189 |                  : *****|      :                  | 
+   2   0.029 |                  :      |*     :                  | 
+   3   0.164 |                  :      |****  :                  | 
+   4  -0.056 |                  :     *|      :                  | 
+   5  -0.135 |                  :   ***|      :                  | 
    6  -0.415 |               **********|      :                  | 
-   7   0.136 |                  :      |***   :                  | 
-   8  -0.027 |                  :     *|      :                  | 
-   9  -0.123 |                  :   ***|      :                  | 
+   7   0.154 |                  :      |****  :                  | 
+   8  -0.008 |                  :      |      :                  | 
+   9  -0.130 |                  :   ***|      :                  | 
 -------------+-------------------------+-------------------------+--------------
             -1                         0                         1
 
@@ -744,29 +743,29 @@ CCF BANDS  2.0/SQRT(N) =  0.29814:
 
             -1                         0                         1
 -------------+-------------------------+-------------------------+--------------
-  -9   0.311 |                  :      |********                 |                            
-  -8  -0.195 |                  : *****|      :                  |                            
-  -7   0.025 |                  :      |*     :                  |                            
-  -6   0.033 |                  :      |*     :                  |                            
-  -5   0.034 |                  :      |*     :                  |                            
-  -4  -0.001 |                  :      |      :                  |                            
-  -3  -0.075 |                  :    **|      :                  |                            
-  -2  -0.092 |                  :    **|      :                  |                            
-  -1  -0.062 |                  :    **|      :                  |                            
-   0   0.224 |                  :      |******:                  |                            
-   1  -0.117 |                  :   ***|      :                  |                            
-   2   0.080 |                  :      |**    :                  |                            
-   3   0.050 |                  :      |*     :                  |                            
-   4  -0.180 |                  :  ****|      :                  |                            
-   5   0.055 |                  :      |*     :                  |                            
-   6   0.014 |                  :      |      :                  |                            
-   7  -0.023 |                  :     *|      :                  |                            
-   8  -0.130 |                  :   ***|      :                  |                            
-   9   0.085 |                  :      |**    :                  |                            
+  -9   0.323 |                  :      |********                 |                            
+  -8  -0.178 |                  :  ****|      :                  |                            
+  -7   0.032 |                  :      |*     :                  |                            
+  -6   0.021 |                  :      |*     :                  |                            
+  -5   0.026 |                  :      |*     :                  |                            
+  -4  -0.019 |                  :      |      :                  |                            
+  -3  -0.069 |                  :    **|      :                  |                            
+  -2  -0.082 |                  :    **|      :                  |                            
+  -1  -0.061 |                  :    **|      :                  |                            
+   0   0.197 |                  :      |***** :                  |                            
+   1  -0.100 |                  :   ***|      :                  |                            
+   2   0.097 |                  :      |**    :                  |                            
+   3   0.031 |                  :      |*     :                  |                            
+   4  -0.193 |                  : *****|      :                  |                            
+   5   0.034 |                  :      |*     :                  |                            
+   6   0.010 |                  :      |      :                  |                            
+   7  -0.013 |                  :      |      :                  |                            
+   8  -0.115 |                  :   ***|      :                  |                            
+   9   0.100 |                  :      |**    :                  |                            
 -------------+-------------------------+-------------------------+--------------
             -1                         0                         1
-Q(10) =  6.706     k >= 0      Q( 9) =  4.354      k > 0
-Q(10) = 11.255     k <= 0      Q( 9) =  8.902      k < 0
+Q(10) =  6.163     k >= 0      Q( 9) =  4.336      k > 0
+Q(10) = 10.641     k <= 0      Q( 9) =  8.814      k < 0
 
 =============================================================
 
@@ -776,7 +775,7 @@ Q(10) = 11.255     k <= 0      Q( 9) =  8.902      k < 0
 =============================================================
 
   one-step self-check: max |Ybar_t - a_t - pred(t|t-1)| = 8.882e-16 over 23 obs
-  (the residue is the xi truncation, of order xitol = 1e-03)
+  (the exact likelihood: the residue is rounding)
 
 4 steps ahead, in levels.  Columns are the .inp's: Y2 block (1..1), then Y1.
 s.e. are THEORETICAL; a 95% band is +/- 1.9600 s.e.
@@ -785,10 +784,10 @@ back, refactor divided out, Box-Cox inverted (the median under
 a log); s.e. by the delta method (BUG-36).
 
    h         muskrat       s.e.            mink       s.e.
-   1       13.373920   0.207015       11.223688   0.204625
-   2       13.046717   0.262357       11.011235   0.323171
-   3       12.967299   0.281692       11.066904   0.335488
-   4       12.857445   0.283578       10.845774   0.347595
+   1       13.383448   0.203805       11.214203   0.207145
+   2       13.050398   0.257126       10.993602   0.327229
+   3       12.987134   0.279222       11.043068   0.339158
+   4       12.888748   0.281494       10.841150   0.349686
 
   ! the Y1 s.e. inherits the CUMULATED error of the nabla Y2 block,
     because the two are tied by the cointegrating relation
@@ -804,15 +803,15 @@ LEAD TIME FOR FORECASTING: 4
  |       |   VALUE   |  STD   | QUARTER |  STD   | ANNUAL  |  STD   |         |
  |       |           |        | /MONTH  |        |         |        |         |
  +----------------------------------------------------------------------------+
-     1891     13.2617        -    0.5789        -         -        -    0.1480
-     1892     13.6000        -    0.3383        -         -        -   -0.0819
-     1893     13.7479        -    0.1480        -         -        -    0.0754
-     1894     13.3827        -   -0.3652        -         -        -   -0.2281
-     1895     13.4222        -    0.0395        -         -        -    0.1476
-     1896     13.3739   0.2070   -0.0483   0.2070         -        -         -
-     1897     13.0467   0.2624   -0.3272   0.2293         -        -         -
-     1898     12.9673   0.2817   -0.0794   0.2650         -        -         -
-     1899     12.8574   0.2836   -0.1099   0.2744         -        -         -
+     1891     13.2617        -    0.5789        -         -        -    0.1288
+     1892     13.6000        -    0.3383        -         -        -   -0.0947
+     1893     13.7479        -    0.1480        -         -        -    0.0783
+     1894     13.3827        -   -0.3652        -         -        -   -0.2213
+     1895     13.4222        -    0.0395        -         -        -    0.1536
+     1896     13.3834   0.2038   -0.0387   0.2038         -        -         -
+     1897     13.0504   0.2571   -0.3330   0.2286         -        -         -
+     1898     12.9871   0.2792   -0.0633   0.2699         -        -         -
+     1899     12.8887   0.2815   -0.0984   0.2797         -        -         -
  +----------------------------------------------------------------------------+
 
 FORECAST REPORT: 
@@ -826,15 +825,15 @@ LEAD TIME FOR FORECASTING: 4
  |       |   VALUE   |  STD   | QUARTER |  STD   | ANNUAL  |  STD   |         |
  |       |           |        | /MONTH  |        |         |        |         |
  +----------------------------------------------------------------------------+
-     1891     10.2914        -   -0.1829        -         -        -   -0.0996
-     1892     10.6517        -    0.3603        -         -        -    0.0498
-     1893     10.9711        -    0.3195        -         -        -    0.1362
-     1894     10.8359        -   -0.1352        -         -        -   -0.3968
-     1895     10.8452        -    0.0092        -         -        -    0.1117
-     1896     11.2237   0.2046    0.3785   0.2046         -        -         -
-     1897     11.0112   0.3232   -0.2125   0.2337         -        -         -
-     1898     11.0669   0.3355    0.0557   0.2933         -        -         -
-     1899     10.8458   0.3476   -0.2211   0.2962         -        -         -
+     1891     10.2914        -   -0.1829        -         -        -   -0.1131
+     1892     10.6517        -    0.3603        -         -        -    0.0452
+     1893     10.9711        -    0.3195        -         -        -    0.1401
+     1894     10.8359        -   -0.1352        -         -        -   -0.3881
+     1895     10.8452        -    0.0092        -         -        -    0.1279
+     1896     11.2142   0.2071    0.3690   0.2071         -        -         -
+     1897     10.9936   0.3272   -0.2206   0.2362         -        -         -
+     1898     11.0431   0.3392    0.0495   0.2964         -        -         -
+     1899     10.8411   0.3497   -0.2019   0.2990         -        -         -
  +----------------------------------------------------------------------------+
 
 === Rolling-origin evaluation (out of sample) ===
@@ -843,14 +842,14 @@ LEAD TIME FOR FORECASTING: 4
   The parameters have not seen the data they are scored against.
 
    h  series             MAE           RMSE          MAPE%
-   1  muskrat           0.271871       0.354139         2.0403
-   1  mink              0.281776       0.344890         2.6419
-   2  muskrat           0.441048       0.525615         3.2587
-   2  mink              0.424497       0.555570         4.0729
-   3  muskrat           0.645353       0.707520         4.7454
-   3  mink              0.428067       0.581797         4.1687
-   4  muskrat           0.787443       0.862541         5.7640
-   4  mink              0.363017       0.510182         3.5636
+   1  muskrat           0.269687       0.357818         2.0236
+   1  mink              0.268401       0.330017         2.5168
+   2  muskrat           0.451222       0.534108         3.3338
+   2  mink              0.398331       0.524487         3.8243
+   3  muskrat           0.636740       0.700922         4.6794
+   3  mink              0.402323       0.549745         3.9208
+   4  muskrat           0.768261       0.839016         5.6251
+   4  mink              0.340002       0.487623         3.3428
 
   These are the numbers that decide whether the model earns its
   parameters.  A likelihood, an AIC and a theoretical band do not.

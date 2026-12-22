@@ -51,8 +51,8 @@ def test_the_fit(fit):
     assert fit.search.best.label == "nested"
     assert fit.npar == 29
     if EXACT:
-        assert "%.10f" % fit.loglik == "773.1127716394"
-    assert abs(fit.loglik - 773.1127716394) < (1e-6 if EXACT else TOL_LL)
+        assert "%.10f" % fit.loglik == "773.5833841665"
+    assert abs(fit.loglik - 773.5833841665) < (1e-6 if EXACT else TOL_LL)
     table = param_table(FIT_OUT)
     assert len(table) == 29
     for p in fit.params:

@@ -4,9 +4,9 @@
 * The parity: on Linux x86_64 the C path and the Python path give the same
   .out and .boot bytes on the suite's rank bootstraps and the same .out and
   .irfboot on the -irfboot case. These skip, with the reason, when no drvec C
-  0.13 is found: DRVEC_TEST_BIN, else DRVEC_BIN, else the package's bundled
+  0.14 is found: DRVEC_TEST_BIN, else DRVEC_BIN, else the package's bundled
   binary (drvec/_bin, built from csrc/), else the local oracle build
-  ~/.local/share/atsw/drvec-ref-0.13/bin/drvec (atsw-gui ae95446; tests/data/
+  ~/.local/share/atsw/drvec-ref-0.14/bin/drvec (the commit of csrc/VENDORED.json; tests/data/
   oracle/SOURCE). The CI builds the bundled one (tests.yml, publish.yml).
 
 The one known difference is the C's, BUG-60 (TODO.md): with a drift held, the
@@ -30,7 +30,7 @@ from drvec.cli import parse
 MU = [os.path.join(FIXTURES, f) for f in ("mmpre.muskrat.pre", "minkmu.pre")]
 MD = [os.path.join(FIXTURES, f) for f in ("mmdet.muskrat.pre", "mmdet.mink.pre")]
 _REAL_BUNDLED = c_engine._bundled
-LOCAL_ORACLE = os.path.expanduser("~/.local/share/atsw/drvec-ref-0.13/bin/drvec")
+LOCAL_ORACLE = os.path.expanduser("~/.local/share/atsw/drvec-ref-0.14/bin/drvec")
 
 
 def _the_c():
@@ -44,8 +44,8 @@ def _the_c():
 
 C_BIN = _the_c()
 needs_c = pytest.mark.skipif(C_BIN is None, reason=(
-    "no drvec C 0.13: set DRVEC_TEST_BIN or DRVEC_BIN, or build the oracle in "
-    "~/.local/share/atsw/drvec-ref-0.13 (tests/data/oracle/SOURCE)"))
+    "no drvec C 0.14: set DRVEC_TEST_BIN or DRVEC_BIN, or build the oracle in "
+    "~/.local/share/atsw/drvec-ref-0.14 (tests/data/oracle/SOURCE)"))
 posix = pytest.mark.skipif(sys.platform == "win32", reason="fake binaries are shell scripts")
 
 
@@ -59,7 +59,7 @@ def the_c(monkeypatch):
 #  The finder                                                                  #
 # --------------------------------------------------------------------------- #
 
-def _fake(path, version="0.13"):
+def _fake(path, version="0.14"):
     with open(path, "w") as f:
         f.write("#!/bin/sh\necho 'drvec %s'\necho 'VEC model EML estimation'\n" % version)
     os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
@@ -100,7 +100,7 @@ def test_the_search_order(clean, monkeypatch):
     env = _fake(d / "env" / "drvec")
     monkeypatch.setenv("DRVEC_BIN", env)
     b = c_engine.find()
-    assert (b.source, b.path, b.version) == ("DRVEC_BIN", env, "0.13")
+    assert (b.source, b.path, b.version) == ("DRVEC_BIN", env, "0.14")
 
 
 @posix
@@ -133,7 +133,7 @@ def test_the_bundled_binary_in_the_package(clean, monkeypatch, tmp_path):
 @posix
 def test_the_wrong_version_is_refused(clean, monkeypatch):
     monkeypatch.setenv("DRVEC_BIN", _fake(clean / "drvec", "0.12"))
-    with pytest.raises(c_engine.CEngineUnavailable, match="0.12.*mirrors 0.13"):
+    with pytest.raises(c_engine.CEngineUnavailable, match="0.12.*mirrors 0.14"):
         c_engine.find()
     # engine="auto" goes to Python and says why; engine="c" refuses
     t = drvec.rank_test(MD, 2, 0, case=2, bootstrap=10, engine="auto", workers=1)
@@ -220,7 +220,7 @@ def test_rank_c_and_python_are_the_same_bytes(label, the_c, tmp_path):
     tc = drvec.rank_test(files, 2, 0, engine="c", folder=str(tmp_path),
                          progress=lambda b, r: seen.append((r.h0, b, r.status)), **kw)
     tp = drvec.rank_test(files, 2, 0, engine="python", **kw)
-    assert tc.provenance.engine == "c" and tc.provenance.version == "0.13"
+    assert tc.provenance.engine == "c" and tc.provenance.version == "0.14"
     assert tc.provenance.path == the_c and tc.provenance.extra["folder"] == str(tmp_path)
     assert tp.provenance.engine == "python"
     assert len(seen) == kw["bootstrap"] * len(tc.bootstraps)

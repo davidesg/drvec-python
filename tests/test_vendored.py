@@ -36,9 +36,10 @@ MAN = json.load(open(MANIFEST))
 
 def test_the_manifest_records_the_oracle_commit():
     assert len(MAN["commit"]) == 40
-    # drvec C 0.13 with BUG-61 to BUG-64 fixed, -gzero and the I(1, r) check: atsw-gui
-    # 800a540 (main after PRs #93-#94; tests/data/oracle/SOURCE)
-    assert MAN["commit"].startswith("800a540")
+    # drvec C 0.14 with -m 1 exact (the corrected xitol mapping): atsw-gui
+    # 6351982 (main after PR #261; tests/data/oracle/SOURCE). Before it,
+    # 800a540 (0.13, BUG-61 to BUG-64, -gzero and the I(1, r) check)
+    assert MAN["commit"].startswith("6351982")
 
 
 @pytest.mark.parametrize("path", sorted(MAN["files"]))

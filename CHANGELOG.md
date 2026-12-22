@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+**The exact likelihood, as the C's corrected default.** drvec C's `-m 1`
+truncated the ξ sequence at 1e-3 from its first version (the line
+`(met == 2) ? -1e-3 : 1e-3`, inherited from drvarma, was inverted), and the
+port, which ports the default only, truncated too (`XITOL = +1e-3`). drvec C
+0.14 makes `-m 1` the exact likelihood, as designed, and the port follows:
+`XITOL = -1e-3` (`loglik.py`). The report says "Exact … (Mauricio 1997)" and
+the gate's note on the fit's truncated logL appears only when the fit
+truncates, as in the C. `-m 2`, now the approximate, is still not ported.
+The vendored C comes from that atsw-gui commit, drvec C 0.14 (it was 0.13,
+800a540), and `c_engine.C_VERSION` is 0.14. The oracle cases are cut again
+with it (`tests/data/oracle/SOURCE`): 83 of the 100 files move, 30 of them
+in numbers, all models with q >= 1. On the MA wall the fit moves most: case 1
+(`2 1 1 -case 2`) goes from logL 6.478620 to 5.918932 and its winner from
+`cold` to `nested`; E1's fit from 773.1128 to 773.5834, and its gate, NOT
+VERIFIED by -4.1e-6 with the truncation, is VERIFIED. The port's files equal
+the C's on every case, byte for byte after golden.sh's filter.
+Study: atsw-gui `engines/drvarma/docs/ESTUDIO-xitol.md`.
+
 ## 0.1.3 — 2026-12-18
 
 Three changes of drvec C 0.14 (atsw-gui `e964abd`, unpublished); the port's

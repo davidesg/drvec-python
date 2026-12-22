@@ -32,7 +32,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXE = "drvec.exe" if sys.platform == "win32" else "drvec"
-C_VERSION = "0.13"          # src/drvec/c_engine.py's C_VERSION
+C_VERSION = "0.14"          # src/drvec/c_engine.py's C_VERSION
 
 ENGINE = os.path.join("engines", "drvec")
 LIB = "lib"

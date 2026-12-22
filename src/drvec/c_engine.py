@@ -46,7 +46,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 
-C_VERSION = "0.13"          # the oracle the port mirrors (atsw-gui ae95446; csrc/ is 800a540: + BUG-61 to 64, -gzero, the I(1, r) check)
+C_VERSION = "0.14"          # the oracle the port mirrors; csrc/ is atsw-gui 6351982, -m 1 exact (2026-12-22)
 _EXE = "drvec.exe" if sys.platform == "win32" else "drvec"
 
 

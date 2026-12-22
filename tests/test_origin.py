@@ -112,7 +112,9 @@ def test_the_recursive_file(label):
 
 def test_the_evaluation_summary():
     """The C's RMSE after BUG-68 (engines/drvec/docs/BUGS.md; before it they
-    were 0.3351, 0.4525, 0.5901, 0.7335 and 0.3242, 0.5470, 0.5817, 0.5257)."""
+    were 0.3351, 0.4525, 0.5901, 0.7335 and 0.3242, 0.5470, 0.5817, 0.5257) and
+    with the exact likelihood (before 2026-12-22, the xi truncated: 0.354139,
+    0.525615, 0.707520, 0.862541 and 0.344890, 0.555570, 0.581797, 0.510182)."""
     _one_trajectory("ew45")
     block = _fit("ew45").out_text("ew45").split("=== Rolling-origin evaluation")[1]
     rmse = {}
@@ -121,8 +123,8 @@ def test_the_evaluation_summary():
         if len(t) == 5 and t[1] in ("muskrat", "mink"):
             rmse.setdefault(t[1], []).append(float(t[3]))
     tol = 5e-7 if EXACT else 1e-3
-    assert rmse["muskrat"] == pytest.approx([0.354139, 0.525615, 0.707520, 0.862541], abs=tol)
-    assert rmse["mink"] == pytest.approx([0.344890, 0.555570, 0.581797, 0.510182], abs=tol)
+    assert rmse["muskrat"] == pytest.approx([0.357818, 0.534108, 0.700922, 0.839016], abs=tol)
+    assert rmse["mink"] == pytest.approx([0.330017, 0.524487, 0.549745, 0.487623], abs=tol)
     assert "13 origins, 45..57" in block
 
 

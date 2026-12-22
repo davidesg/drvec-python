@@ -39,9 +39,11 @@ def test_well_defined(ms201):
         assert golden_filter(ms201.out_text("ms201")) == golden_filter(out)
 
 
-def test_on_the_wall_cold_still_wins():
+def test_on_the_wall_the_jitters_do_not_win():
+    # the winner of case 1 without -multistart (`nested' since the exact
+    # likelihood, 2026-12-22; `cold' before) is still the winner with it
     res = drvec.fit(PRE, 2, 1, 1, case=2, multistart=5)
-    assert len(res.search.candidates) == 8 and res.search.best.label == "cold"
+    assert len(res.search.candidates) == 8 and res.search.best.label == "nested"
     out = out_text("ms211.out")
     assert abs(res.loglik - number_after(out, "logelf           :")) < (1e-6 if EXACT else TOL_LL)
     if STRICT:
