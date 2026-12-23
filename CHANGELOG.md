@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-23
 
 **The exact likelihood, as the C's corrected default.** drvec C's `-m 1`
 truncated the ξ sequence at 1e-3 from its first version (the line
