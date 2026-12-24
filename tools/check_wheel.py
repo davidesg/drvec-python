@@ -3,18 +3,29 @@
     python tools/check_wheel.py WHEEL
 
 Checks the tag (py3-none-<platform>), that drvec/_bin/drvec[.exe] is in it with
-its executable bit (POSIX), and that the extracted binary prints `drvec 0.13`;
+its executable bit (POSIX), and that the extracted binary prints `drvec C_VERSION`,
+the version the wheel's own `drvec/c_engine.py` mirrors (read from the wheel, so
+the check cannot fall behind the port: it said 0.13 after the port went to 0.14);
 on Linux and macOS it also prints what the binary links (ldd, otool -L), which
 must be the C library alone: GSL is static.
 """
 import os
+import re
 import stat
 import subprocess
 import sys
 import tempfile
 import zipfile
 
-C_VERSION = "0.13"
+
+
+def c_version(z):
+    """C_VERSION as the wheel's drvec/c_engine.py declares it."""
+    src = z.read("drvec/c_engine.py").decode("utf-8")
+    m = re.search(r'^C_VERSION\s*=\s*"([^"]+)"', src, re.M)
+    if not m:
+        sys.exit("drvec/c_engine.py: no C_VERSION")
+    return m.group(1)
 
 
 def main(path):
@@ -31,6 +42,7 @@ def main(path):
         mode = info.external_attr >> 16
         if exe == "drvec" and not mode & stat.S_IXUSR:
             sys.exit(f"{name}: {member} has no executable bit ({oct(mode)})")
+        C_VERSION = c_version(z)
         out = z.extract(member, d)
         os.chmod(out, 0o755)
         print(f"{name}: {member}, {info.file_size} bytes")
