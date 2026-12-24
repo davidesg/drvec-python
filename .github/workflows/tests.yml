@@ -1,7 +1,7 @@
 name: Tests
 
-# The port against its oracle (drvec C 0.13, atsw-gui ae95446; csrc/ is 7ec4bf7,
-# the same bytes on Linux with BUG-61 fixed), on the released
+# The port against its oracle (drvec C 0.14, atsw-gui 6351982, the exact
+# likelihood by default; csrc/ is the same commit), on the released
 # fue (>= 0.1.18) and drvarma (>= 0.3.0), which come with the suite's release:
 # the compiled likelihood and GSL's eigensolvers arrive with drvarma's binary
 # wheels. The suite runs against the INSTALLED package (DRVEC_TEST_INSTALLED),
